@@ -20,7 +20,7 @@ Main screen to orgestrate the competition:
 - Automatic ranking and creation of next competition phase based on the progression system (that you create also by yourself).
 - Upload athletes to the events from the CSV file (integration to starttiin.fi also available for Finns).
 - Split time can be used in Time Trial
-- Create your own progression system (with the limitations of  the software) or use [ready made rules](https://github.com/proalvo/kx-server/rules).
+- Create your own progression system (with the limitations of  the software) or use [ready made rules](https://github.com/proalvo/kx-results/rules).
 - Publish results in Internet in real-time (at website with *kx-web* installed, such as [wwcf.fi/kx-results](https://wwcf.fi/kx-results)
 - Print result as PDF.
 - Add header and footer to PDFs.
