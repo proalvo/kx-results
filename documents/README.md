@@ -78,8 +78,8 @@ the overlay reads it and refreshes live over SSE.
   list, Heat result or Final Result) and, for the first two, the phase and heat.
   Choosing only changes the preview. **Show on stream** puts the previewed
   graphic on the stream, replacing the one there; the same button then reads
-  **Hide from stream**. When another graphic than the previewed one is on the
-  stream, a Hide button next to its name takes it off. The preview is
+  **Hide from stream**. The label at the top right only tells what is on the
+  stream. The preview is
   `stream.html?preview=1` in a frame, so it is always what the stream will show;
   in that mode the page draws the director's selection and never the live state.
 - **`stream.html`** (overlay): 1920×1080, scaled to its window, transparent,
@@ -93,8 +93,9 @@ the overlay reads it and refreshes live over SSE.
     if the heat is edited later.
   - **Final Result** → rank, name, club-or-country. Empty until the Chief has
     clicked "Compile Official Result".
-  - The Time Trial displays as "Time Trial" (not "TT") and without a "— Heat N"
-    suffix: it's one continuous field, not multiple heats.
+  - The Time Trial displays as "Time Trial" (not "TT") and the final as
+    "Final" (not "F"). The Time Trial has no "— Heat N" suffix: it's one
+    continuous field, not multiple heats.
   - The director chooses the heat. The overlay does not follow the Chief's
     active heat or need Live Tracking.
 

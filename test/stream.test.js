@@ -140,6 +140,12 @@ test('stream.html: a start list stays in slot order after the heat is ranked', a
   assert.deepEqual(result.rows.map(r => r.rank), [1, 2, 3], 'the result keeps the rank order');
 });
 
+test('stream.html: the final is written out', async () => {
+  const { load } = loader(() => [{ slot_no: 1, rank: 1 }]);
+  for (const graphic of ['startlist', 'heat'])
+    assert.equal((await load({ event_id: 'e', graphic, phase: 'F', group_no: 1 })).title, 'Final — Heat 1');
+});
+
 test('stream.html: Time Trial start list falls back to the uploaded roster', async () => {
   const { load, asked } = loader(url => url.startsWith('/api/athletes') ? [{ bib: '1' }] : []);
   const g = await load({ event_id: 'e', graphic: 'startlist', phase: 'TT', group_no: 1 });
