@@ -1,3 +1,4 @@
+
 // timy-bridge/lib/config.js — machine-local settings, stored as JSON.
 //
 // Which serial port the Timy3 is on is a fact about THIS COMPUTER, not about
@@ -24,7 +25,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CONFIG_PATH = path.join(__dirname, '..', 'timy-config.json');
+// In the desktop build the application folder is read-only (it is inside
+// app.asar, or under Program Files / /Applications), so the bridge is told
+// where to keep its config with KX_TIMY_CONFIG — the launcher points it at the
+// per-user data folder. Run from a checkout, nothing sets that variable and
+// the file stays where it always was, next to index.js.
+const CONFIG_PATH = process.env.KX_TIMY_CONFIG
+  ? path.resolve(process.env.KX_TIMY_CONFIG)
+  : path.join(__dirname, '..', 'timy-config.json');
 
 const EMPTY = { port: null, serial_number: null, baud: 9600, mode: 'run_time' };
 
@@ -48,6 +56,7 @@ function save(patch) {
   const next = { ...load(), ...patch, saved_at: new Date().toISOString() };
   const tmp = `${CONFIG_PATH}.tmp`;
   try {
+    fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
     fs.writeFileSync(tmp, JSON.stringify(next, null, 2) + '\n');
     fs.renameSync(tmp, CONFIG_PATH);
   } catch (e) {
