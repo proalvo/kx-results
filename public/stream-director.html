@@ -69,7 +69,6 @@
       <div class="kx-onair" id="onair" role="status">
         <span class="kx-onair-badge" id="onairBadge">Hidden</span>
         <span id="onairLabel">No graphic on the stream</span>
-        <button type="button" id="hideOther" hidden>Hide</button>
       </div>
     </div>
     <!-- The overlay page itself, so the preview is always what the stream
@@ -180,11 +179,11 @@ function pick(phase, group) {
 }
 
 // Buttons are only rebuilt when the list changes, so keyboard focus stays put.
-function chips(box, values, current, onPick, title) {
+function chips(box, values, current, onPick, title, text = v => v) {
   if (box.dataset.list !== values.join()) {
     box.dataset.list = values.join();
     box.innerHTML = values.map(v =>
-      `<button type="button" data-v="${esc(v)}"${title ? ` title="${esc(title(v))}"` : ''}>${esc(v)}</button>`).join('');
+      `<button type="button" data-v="${esc(v)}"${title ? ` title="${esc(title(v))}"` : ''}>${esc(text(v))}</button>`).join('');
   }
   [...box.children].forEach((b, i) => {
     b.setAttribute('aria-pressed', String(values[i] === current));
@@ -195,7 +194,8 @@ function chips(box, values, current, onPick, title) {
 function render() {
   const sel = selection(), isLive = sameGraphic(sel, live), onAir = !!live.event_id;
   $('heatPicker').hidden = graphic() === 'final' || !sel;
-  chips($('phases'), phaseList(), curPhase, p => pick(p, null), p => PHASE_NAMES[p] || p);
+  chips($('phases'), phaseList(), curPhase, p => pick(p, null), p => PHASE_NAMES[p] || p,
+        p => p === 'F' ? 'Final' : p);
   chips($('heats'), heatList(), curGroup, g => pick(curPhase, g));
   $('heatRow').hidden = curPhase === 'TT';
 
@@ -209,7 +209,6 @@ function render() {
   $('onair').classList.toggle('on', onAir);
   $('onairBadge').textContent = onAir ? 'On stream' : 'Hidden';
   $('onairLabel').textContent = onAir ? label(live) : 'No graphic on the stream';
-  $('hideOther').hidden = !onAir || isLive;    // otherwise the big button hides it
   sendPreview();
 }
 
@@ -244,7 +243,6 @@ async function setLive(s) {
 }
 async function loadLive() { live = await j('GET', '/api/stream-state'); render(); }
 $('toggle').onclick = () => { const s = selection(); if (s) setLive(sameGraphic(s, live) ? null : s); };
-$('hideOther').onclick = () => setLive(null);
 
 // ---- controls -------------------------------------------------------------------
 $('event').onchange = () => loadPhases().catch(fail);

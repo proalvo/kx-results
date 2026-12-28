@@ -505,14 +505,12 @@ body.kx-sd { font-size: 16px; min-height: 100vh; display: flex; flex-direction: 
 .kx-sd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .kx-sd-head h1 { margin: 0; font-size: 22px; line-height: 1.25; }
 .kx-sd-head p { margin: 2px 0 0; color: var(--kx-muted); }
-.kx-onair { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 4px 4px 14px;
+.kx-onair { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 14px;
             border-radius: var(--kx-radius); background: var(--kx-subtle); color: var(--kx-muted); font-weight: 600; }
-.kx-onair > span:last-of-type { padding-right: 10px; }
 .kx-onair-badge { background: var(--kx-muted); color: #FFFFFF; font-size: 13px; font-weight: 700;
                   border-radius: 4px; padding: 3px 8px; flex: none; }
 .kx-onair.on { background: var(--kx-ok-tint); color: var(--kx-ok-ink); }
 .kx-onair.on .kx-onair-badge { background: var(--kx-ok); }
-.kx-onair button { min-height: 44px; border-color: var(--kx-ok); color: var(--kx-ok-ink); }
 /* The height limit keeps the whole picture visible on a laptop screen. */
 .kx-sd-stage { position: relative; width: min(100%, max(480px, calc((100vh - 200px) * 16 / 9)));
                aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px;

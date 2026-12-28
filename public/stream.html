@@ -111,7 +111,7 @@ function timeOrFault(r) {
 // order, so without this a heat's start list would turn into its result.
 const bySlot = rows => [...rows].sort((a, b) => a.slot_no - b.slot_no);
 // The Time Trial is one continuous field, so it has no "Heat N".
-const heatTitle = s => s.phase === 'TT' ? 'Time Trial' : `${s.phase} — Heat ${s.group_no}`;
+const heatTitle = s => s.phase === 'TT' ? 'Time Trial' : `${s.phase === 'F' ? 'Final' : s.phase} — Heat ${s.group_no}`;
 
 // Returns { layout, title, rows } — rows empty = draw nothing.
 async function load(s) {
