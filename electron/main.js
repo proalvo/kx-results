@@ -30,7 +30,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
-const { fork } = require('node:child_process');
+const { fork, spawn } = require('node:child_process');
 
 // In a packaged build __dirname is inside app.asar (read-only); in a checkout
 // it is the repository. APP_ROOT is where server.js, public/ and timy-bridge/
@@ -138,6 +138,72 @@ function log(line) {
     fs.appendFileSync(LOG_FILE, stamped);
   } catch { /* logging must never be the thing that breaks the app */ }
 }
+
+// --------------------------------------------------------------- browser
+// shell.openExternal is right on Windows and macOS and wrong on Linux, in two
+// ways that show up together.
+//
+// It hands the URL to xdg-open, which is a shell script and inherits this
+// process's file descriptors. On a machine with no application registered for
+// x-scheme-handler/http, xdg-open falls through its lookup chain to
+// run-mailcap, whose stock text/* entries pipe through cat with copiousoutput.
+// That cat is left holding a descriptor it cannot write to, and prints
+// "cat: standard output: Bad file descriptor" into the operator's console — a
+// helper script complaining about plumbing, in the middle of what should be a
+// clean launch.
+//
+// The second problem is the one that matters at a competition: openExternal
+// resolves in that case anyway, so a fallthrough that never produced a browser
+// is indistinguishable from success, and the operator is left watching for a
+// window that is not coming.
+//
+// Spawning the opener directly fixes both. stdio:'ignore' means no helper
+// script inherits a descriptor to complain about, and walking the candidates
+// in order gives an honest failure when the machine has no way to open a URL
+// at all — over SSH with no display, in a container, or under sudo.
+const LINUX_OPENERS = ['xdg-open', 'gio', 'x-www-browser', 'sensible-browser'];
+
+function openUrlLinux(url) {
+  const candidates = LINUX_OPENERS.map(cmd =>
+    cmd === 'gio' ? [cmd, ['open', url]] : [cmd, [url]]);
+
+  // $BROWSER is the operator's explicit answer to this exact question; it
+  // outranks anything the desktop environment thinks it knows.
+  const browser = (process.env.BROWSER ?? '').trim();
+  if (browser) candidates.unshift([browser, [url]]);
+
+  const attempt = i => new Promise((resolve, reject) => {
+    if (i >= candidates.length) {
+      return reject(new Error(
+        `no way to open a URL on this machine (tried ${LINUX_OPENERS.join(', ')})`));
+    }
+    const [cmd, args] = candidates[i];
+    let proc;
+    try {
+      proc = spawn(cmd, args, { detached: true, stdio: 'ignore' });
+    } catch {
+      return resolve(attempt(i + 1));
+    }
+
+    // An opener that execs the browser rather than forking it stays alive for
+    // as long as the browser does, so waiting for exit 0 would wait all day.
+    // Still running after a moment IS the success signal; a quick non-zero
+    // exit is the failure one.
+    let settled = false;
+    const settle = fn => { if (!settled) { settled = true; clearTimeout(timer); fn(); } };
+    const timer = setTimeout(() => settle(resolve), 1500);
+
+    proc.on('error', () => settle(() => resolve(attempt(i + 1))));   // not installed
+    proc.on('exit', code => settle(() =>
+      (code === 0 ? resolve() : resolve(attempt(i + 1)))));
+    proc.unref();
+  });
+
+  return attempt(0);
+}
+
+const openUrl = url =>
+  (process.platform === 'linux' ? openUrlLinux(url) : shell.openExternal(url));
 
 // ---------------------------------------------------------------- sqlite
 // server.js opens the database with node:sqlite, which was flagged when it
@@ -314,7 +380,7 @@ function createWindow() {
     backgroundColor: '#f4f8fb',
     autoHideMenuBar: true,
     show: false,
-    icon: path.join(APP_ROOT, 'public', 'favicon.svg'),
+    icon: path.join(APP_ROOT, 'public', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -330,7 +396,7 @@ function createWindow() {
   // Nothing in the launcher should ever navigate; any link is a mistake or an
   // external address, and both belong in the operator's own browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    if (/^https?:/.test(url)) openUrl(url).catch(e => log(`could not open ${url}: ${e.message}`));
     return { action: 'deny' };
   });
 
@@ -420,13 +486,14 @@ ipcMain.handle('kx:launch', async (_e, form) => {
 
   const url = `${running.url}/start.html`;
   log(`opening ${url}`);
-  // openExternal resolving does not prove a browser appeared — a machine with
-  // no default browser association fails here, and that is worth naming rather
-  // than leaving the operator looking at a window that never came.
+  // A machine with no browser association fails here, and that is worth naming
+  // rather than leaving the operator looking at a window that never came. The
+  // server is up either way, so this is a message, not a rollback: the address
+  // still works if it is typed in by hand.
   try {
-    await shell.openExternal(url);
+    await openUrl(url);
   } catch (e) {
-    log(`openExternal failed: ${e.message}`);
+    log(`could not open browser: ${e.message}`);
     throw new Error(`The server is running at ${running.url}, but the browser could not be opened `
                   + `(${e.message}). Type the address in manually.`);
   }
