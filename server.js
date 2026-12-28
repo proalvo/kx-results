@@ -1,4 +1,3 @@
-
 // server.js — KX-Results server with 24" Leaderboard (zero-dependency skeleton).
 //
 // Built on node:http + node:sqlite so it runs with nothing but Node >= 22.5:
@@ -17,6 +16,7 @@ const path = require('node:path');
 const { open } = require('./lib/db');
 const { api } = require('./lib/api');
 const { attachWebPublisher } = require('./lib/publisher-wire');
+const { attachEnrollment } = require('./lib/enroll-wire');
 const { attachStarttiin } = require('./lib/starttiin');
 const leaderboardAPI = require('./lib/leaderboard-api');
 // Alge Timing's Timy
@@ -33,8 +33,9 @@ const PORT = +(process.argv[3] ?? process.env.KX_PORT ?? 3000);
 // competition to the whole network unless that was asked for.
 const HOST = process.env.KX_HOST ?? '0.0.0.0';
 const PUBLIC = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript',
-               '.css': 'text/css', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+               '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
+               '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
 
 const db = open(DB_FILE);
 
@@ -50,7 +51,32 @@ function notify(topic, detail) {
 const routes = api(db, notify);
 const leaderRoutes = leaderboardAPI(db);     // Add leaderboard routes
 Object.assign(routes, leaderRoutes);         // Merge leaderboard routes into main routes
-const web = attachWebPublisher(db, routes);  // adds /api/web/* routes
+
+// This computer's address on the local network, for links that are opened on
+// OTHER devices or copied into other software (Leaderboard menu entry). A GUI
+// opened as http://localhost:… would otherwise hand out a localhost link that
+// only works on this machine. Private IPv4 ranges first, Wi-Fi/Ethernet style
+// 192.168.x before 10.x before 172.16–31.x. Empty when the server only listens
+// on loopback (KX_HOST=127.0.0.1): then there is no address other devices
+// could reach, and the page keeps its own origin.
+routes['GET /api/server-address'] = () => {
+  const loopbackOnly = /^(127\.|::1$|localhost$)/.test(HOST);
+  const rank = ip => ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1
+    : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 3;
+  const addresses = loopbackOnly ? [] : Object.values(require('node:os').networkInterfaces())
+    .flat()
+    .filter(a => a && a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))
+    .map(a => a.address)
+    .sort((a, b) => rank(a) - rank(b));
+  const port = server.address()?.port ?? PORT;
+  return { addresses, port };
+};
+const web = attachWebPublisher(db, routes, notify);  // adds /api/web/* routes
+// Organisation enrolment: adds /api/web/enroll* and, while an application is
+// in flight, a 15-second poller. Resumes across restarts, so an address
+// confirmed on someone's phone overnight is collected before anyone opens a
+// browser in the morning.
+const enroll = attachEnrollment(db, routes, notify);
 attachStarttiin(db, routes, notify);         // adds /api/starttiin/* routes
 
 const timy = attachTimy(db, routes, notify); // adds /api/timy/* routes; no-op
@@ -174,12 +200,15 @@ function start({ port = PORT, host = HOST } = {}) {
 }
 
 // Close in the order things were opened: the timing bridge first (it is a
-// child process holding a serial port), then the SSE streams, which would
+// child process holding a serial port), then the enrolment poller, then the
+// SSE streams, which would
 // otherwise keep the HTTP server open forever — every leaderboard and Gate
 // Judge page is a connection that never ends by itself.
 function stop() {
   return new Promise(resolve => {
     try { timy.stop(); } catch { /* bridge already gone */ }
+    try { web.stop(); } catch { /* nothing scheduled */ } // added manually by Kari 14.9.2026
+    try { enroll.stop(); } catch { /* never started */ }
     for (const res of sseClients) { try { res.end(); } catch { /* client gone */ } }
     sseClients.clear();
     if (!server.listening) return resolve();

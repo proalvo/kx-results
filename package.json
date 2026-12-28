@@ -3,7 +3,7 @@
   "author": {
     "name": "Kari Nykänen"
   },
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Result service for ICF Kayak Cross competitions — desktop application with KX-Web publisher and ALGE Timy3 timing",
   "main": "electron/main.js",
   "engines": {
