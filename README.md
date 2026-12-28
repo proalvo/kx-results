@@ -49,7 +49,7 @@ Hint! You can give the database and port as command line parameters, e.g. `node 
 
 ## How to create progression system for competitions
 
-You can create your own progression system for a competition depending number of athletes. I need to create instructions to create the file for the progression system, but you can see the basic idea from here https://github.com/proalvo/kx-results/tree/main/kx-server/rules. Progression system is *json* file which describes step by step how athletes advance during the compeition.  
+You can create your own progression system for a competition depending number of athletes. I need to create instructions to create the file for the progression system, but you can see the basic idea from [here](https://github.com/proalvo/kx-results/tree/main/rules). Progression system is *json* file which describes step by step how athletes advance during the compeition.  
 
 ## How to upload athletes
 
