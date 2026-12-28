@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KX-Results — About</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/kx.css">
+</head>
+<body data-page="about">
+<header class="kx-topbar">
+  <a class="kx-brand" href="/"><img src="/icon.png" alt=""><span>KX-Results</span></a>
+  <span class="kx-topbar-sep" aria-hidden="true"></span>
+  <div class="kx-comp"><span class="kx-comp-label">Active competition</span><strong id="navCompName">—</strong></div>
+  <a class="kx-switch" href="/start.html">Switch</a>
+</header>
+<div class="kx-layout">
+<nav class="kx-sidebar" id="kxSidebar" aria-label="Main menu"></nav>
+<script src="/kx-shell.js"></script>
+<main class="kx-main">
+
+<div class="kx-page-head">
+  <div>
+    <div class="kx-crumb">Help</div>
+    <h1>About KX-Results</h1>
+  </div>
+</div>
+
+<section class="kx-card kx-about kx-about-id" aria-label="KX-Results">
+  <img src="/icon.png" alt="">
+  <div class="kx-about-lines">
+    <div class="kx-about-name">KX-Results</div>
+    <div class="kx-muted">Result service for ICF Kayak Cross competitions</div>
+    <div class="kx-muted">Version <span id="appVersion">—</span></div>
+  </div>
+</section>
+
+<section class="kx-card kx-about" aria-labelledby="hInstr">
+  <h2 id="hInstr">Instructions and software</h2>
+  <p class="kx-about-big"><a href="https://github.com/proalvo/kx-results" target="_blank" rel="noopener">https://github.com/proalvo/kx-results<span class="kx-ext" aria-label="opens in a new tab"> ↗</span></a></p>
+</section>
+
+<section class="kx-card kx-about" aria-labelledby="hContact">
+  <h2 id="hContact">Contact</h2>
+  <p class="kx-muted">Questions, feedback and bug reports:</p>
+  <div class="kx-about-lines">
+    <span class="kx-about-big">Kari Nykänen</span>
+    <a class="kx-about-big" href="mailto:k_nykanen@hotmail.com">k_nykanen@hotmail.com</a>
+  </div>
+</section>
+
+</main>
+</div>
+<script>
+fetch('/api/version').then(r => r.json()).then(v => {
+  document.getElementById('appVersion').textContent = v.version || '—';
+}).catch(() => {});
+</script>
+</body>
+</html>

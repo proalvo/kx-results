@@ -4,226 +4,273 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KX-Results — Setup</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<style>
-  body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #16324a; max-width: 900px; }
-  h1 { font-size: 1.2rem; }
-  h2 { font-size: 1.05rem; margin-top: 2.2rem; border-bottom: 2px solid #e8eff5; padding-bottom: .3rem; }
-  nav { margin-bottom: 1rem; }
-  nav a { margin-right: 1rem; }
-  select, input, textarea, button { font: inherit; padding: .3rem .5rem; margin: .15rem 0; }
-  button.secondary { background: #7a2e2e; color: white; border: none; border-radius: 4px; cursor: pointer; }
-  button.secondary:disabled { background: #cdd9e3; color: #5a7286; cursor: not-allowed; }
-  input[type=text], input[type=date], input[type=number], textarea, select { width: 100%; box-sizing: border-box; }
-  textarea { font-family: ui-monospace, monospace; font-size: .85em; height: 6em; }
-  table { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
-  th, td { border: 1px solid #b7c6d4; padding: .3rem .55rem; text-align: left; font-size: .92em; }
-  th { background: #e8eff5; }
-  form { background: #f7fafc; border: 1px solid #dbe6ee; border-radius: 6px; padding: .8rem 1rem; margin-bottom: .8rem; }
-  form .row { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .3rem; }
-  form .row > div { flex: 1; min-width: 140px; }
-  label { display: block; font-size: .8em; color: #46647a; margin-bottom: .1rem; }
-  .note { white-space: pre-line; margin: .4rem 0; }
-  .note.ok { color: #256029; }
-  .note.err { color: #7a2e2e; }
-  .badge { display: inline-block; padding: .05rem .5rem; border-radius: 3px; font-size: .8em; }
-  .badge.fit { background: #d8f0dc; color: #256029; }
-  .badge.nofit { background: #ffe2a8; color: #7a4f00; }
-  details summary { cursor: pointer; font-weight: 600; color: #16324a; }
-  td.order-cell { white-space: nowrap; }
-  button.move { padding: .1rem .3rem; margin: 0; line-height: 1;
-    background: #e8eff5; border: 1px solid #b7c6d4; border-radius: 3px;
-    cursor: pointer; color: #16324a; }
-  button.move:disabled { color: #b7c6d4; cursor: not-allowed; background: #f7fafc; }
-  .order-no { color: #5a7286; font-size: .85em; margin-left: .25rem; }
-</style>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/kx.css">
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
 </head>
-<body>
-<h1>KX-Results — Setup</h1>
-<nav style="margin-bottom:.4rem"><a href="/start.html">Start Here</a> | <a href="/">Phase page</a> | <a href="/setup.html">Setup</a> | <a href="/rules.html">Rules</a> | <a href="/gate-judge.html">Gate Judge</a> | <a href="/stream-startlist-control.html">Stream Control: Start List</a> | <a href="/stream-results-control.html">Stream Control: Results</a></nav>
-<nav style="margin-bottom:1rem; font-size:.9rem; color:#5a7286">Active competition: <strong id="navCompName" style="color:#16324a">—</strong> (<a href="/start.html">switch</a>)</nav>
+<body data-page="setup">
+<header class="kx-topbar">
+  <a class="kx-brand" href="/"><img src="/icon.png" alt=""><span>KX-Results</span></a>
+  <span class="kx-topbar-sep" aria-hidden="true"></span>
+  <div class="kx-comp"><span class="kx-comp-label">Active competition</span><strong id="navCompName">—</strong></div>
+  <a class="kx-switch" href="/start.html">Switch</a>
+</header>
+<div class="kx-layout">
+<nav class="kx-sidebar" id="kxSidebar" aria-label="Main menu"></nav>
+<script src="/kx-shell.js"></script>
+<main class="kx-main">
 
-<h2>1. Competitions</h2>
-<table id="compTable"><thead>
-  <tr><th>Name</th><th>Start</th><th>End</th><th>Country</th><th>Location</th><th>Type</th></tr>
-</thead><tbody></tbody></table>
-<details>
-<summary>Add a new competition</summary>
+<div class="kx-page-head">
+  <div>
+    <div class="kx-crumb">Setup</div>
+    <h1>Competition setup</h1>
+  </div>
+  <div class="kx-actions">
+    <!-- One menu rather than a button per document: there are already several
+         printed documents and each one costs a permanent strip of the page if
+         it gets its own control. -->
+    <select id="printMenu" aria-label="Print">
+      <option value="">Print…</option>
+      <option value="/print-startlists.html">Start lists — all events</option>
+      <option value="/print-competition.html">Competition results — all events</option>
+    </select>
+  </div>
+</div>
+
+<div class="kx-tabs" role="tablist" data-tabs="setup" aria-label="Setup sections">
+  <button type="button" role="tab" id="tabbtn-competition" aria-controls="tab-competition">Competition</button>
+  <button type="button" role="tab" id="tabbtn-timing" aria-controls="tab-timing">TT timing</button>
+  <button type="button" role="tab" id="tabbtn-events" aria-controls="tab-events">Events</button>
+  <button type="button" role="tab" id="tabbtn-athletes" aria-controls="tab-athletes">Athletes</button>
+  <button type="button" role="tab" id="tabbtn-branding" aria-controls="tab-branding">Branding</button>
+  <button type="button" role="tab" id="tabbtn-publish" aria-controls="tab-publish">Website publishing</button>
+</div>
+
+<!-- ================================================== Competition -->
+<section class="kx-tabpanel" id="tab-competition" role="tabpanel" aria-labelledby="tabbtn-competition">
+<div class="kx-card">
+<h2>Competition details</h2>
+<p class="hint">The basic details of the active competition — the same fields
+that were filled in when it was created. Switching to another competition, and
+creating new ones, is done on <a href="/start.html">Competitions</a>.</p>
 <form id="compForm">
   <div class="row">
-    <div><label>Competition name</label><input required id="c_name" type="text" placeholder="Finnish Championships 2026"></div>
+    <div><label for="c_name">Competition name</label><input required id="c_name" type="text" placeholder="Finnish Championships 2026"></div>
   </div>
   <div class="row">
-    <div><label>Start date</label><input required id="c_start" type="date"></div>
-    <div><label>End date</label><input required id="c_end" type="date"></div>
-    <div><label>Country (3-letter)</label><input required id="c_country" type="text" maxlength="3" placeholder="FIN"></div>
-    <div><label>Location</label><input id="c_location" type="text" placeholder="Helsinki"></div>
+    <div><label for="c_start">Start date</label><input required id="c_start" type="date"></div>
+    <div><label for="c_end">End date</label><input required id="c_end" type="date"></div>
+    <div class="kx-field-narrow"><label for="c_country">Country (3-letter)</label><input required id="c_country" type="text" maxlength="3" placeholder="FIN" class="kx-upper"></div>
+    <div><label for="c_location">Location</label><input id="c_location" type="text" placeholder="Helsinki"></div>
   </div>
   <div class="row">
-    <div><label>Type</label><select id="c_type">
+    <div><label for="c_type">Type</label><select id="c_type">
       <option value="DOMESTIC">Domestic</option>
       <option value="INTERNATIONAL">International</option>
       <option value="MIXED">Mixed</option>
     </select></div>
-    <div><label>Gate Judge PIN</label><input required id="c_pin" type="text" placeholder="1234"></div>
-    <div><label>Admin emails (comma-separated)</label><input id="c_admins" type="text" placeholder="chief@example.com"></div>
+    <div class="kx-field-narrow"><label for="c_pin">Gate Judge PIN</label><input required id="c_pin" type="text" placeholder="1234"></div>
+    <div class="kx-field-wide"><label for="c_admins">Admin emails (comma-separated)</label><input id="c_admins" type="text" placeholder="chief@example.com"></div>
   </div>
-  <button type="submit">Create competition</button>
+  <div class="kx-buttons">
+    <button type="submit">Save competition details</button>
+    <button type="button" id="compRevertBtn" class="secondary">Undo changes</button>
+  </div>
 </form>
-</details>
 <div class="note" id="compNote"></div>
-<p class="hint">This list shows every competition on this server. Creating one
-here does not make it active — use <a href="/start.html">Start Here</a> to
-switch which competition the Events, Split-timing, and Athletes sections
-below (and the Phase page) are working on.</p>
+</div>
+</section>
 
-<h2>1a. Split-time TT Timing (optional)</h2>
+<!-- ================================================== TT timing -->
+<section class="kx-tabpanel" id="tab-timing" role="tabpanel" aria-labelledby="tabbtn-timing" hidden>
+<div class="kx-card">
+<h2>Split-time TT timing (optional)</h2>
 <p class="hint">For Time Trials timed with stopwatches on one shared running
 clock (no per-athlete chronometer): athletes start at a fixed interval,
 offset by a time shift so athlete 1 doesn't start at 0:00. At the finish
 line, the raw stopwatch reading (the "split") is entered instead of a
 direct time, and the actual result time is calculated automatically. Leave
 both fields blank to disable — Time is then entered directly as usual,
-the default for every competition. Applies to the active competition
-(above).</p>
+the default for every competition. Applies to the active competition.</p>
 <div class="row">
-  <div><label>Start interval (seconds)</label><input id="tt_interval_s" type="number" min="0" step="1" placeholder="e.g. 60"></div>
-  <div><label>Time shift (minutes)</label><input id="tt_shift_min" type="number" min="0" step="0.1" placeholder="e.g. 5"></div>
+  <div><label for="tt_interval_s">Start interval (seconds)</label><input id="tt_interval_s" type="number" min="0" step="1" placeholder="e.g. 60"></div>
+  <div><label for="tt_shift_min">Time shift (minutes)</label><input id="tt_shift_min" type="number" min="0" step="0.1" placeholder="e.g. 5"></div>
 </div>
-<div class="row">
-  <div><label style="font-weight:normal">
-    <input id="tt_continuous" type="checkbox" style="width:auto; margin-right:.4em; margin-top: 1em; margin-bottom: 1em;">
-    One clock across all events — apply the time shift to the first event only
-  </label>
-  <span class="hint" style="color:#5a7286">Tick this when the stopwatch is
-  started once and left running through the whole Time Trial session. The time
-  shift is then the lead-in before the very first athlete of the first event
-  only; each later event's slots carry on counting from where the previous
-  event stopped, so with a 60s interval and an 8-athlete first event, the
-  second event's slot 1 starts at 13:00 on the clock. Which event runs when
-  comes from the running order in Events, below. Leave it unticked — the
-  default — if the clock is restarted for each event, so every event's slot 1
-  starts at the time shift.</span></div>
+<label class="check kx-plain">
+  <input id="tt_continuous" type="checkbox">
+  One clock across all events — apply the time shift to the first event only
+</label>
+<p class="hint">Tick this when the stopwatch is
+started once and left running through the whole Time Trial session. The time
+shift is then the lead-in before the very first athlete of the first event
+only; each later event's slots carry on counting from where the previous
+event stopped, so with a 60s interval and an 8-athlete first event, the
+second event's slot 1 starts at 13:00 on the clock. Which event runs when
+comes from the running order in Events. Leave it unticked — the
+default — if the clock is restarted for each event, so every event's slot 1
+starts at the time shift.</p>
+<div class="kx-buttons">
+  <button id="ttSaveBtn" type="button" class="primary">Save split-time settings</button>
+  <button id="ttDisableBtn" type="button" class="secondary">Disable (use direct time entry)</button>
 </div>
-<button id="ttSaveBtn" type="button">Save split-time settings</button>
-<button id="ttDisableBtn" type="button" style="background:white; color:#16324a; border:1px solid #b7c6d4">Disable (use direct time entry)</button>
 <div class="note" id="ttNote"></div>
+</div>
 
 <!-- Electronic Time Trial timing. This is a setting of THIS COMPUTER, not of
      the competition: the serial port belongs to the machine the Timy3 is
      plugged into, so it is deliberately not stored on the competition and
      does not travel with a copied database. The id="timy" anchor is linked
      to from the Phase page when the Timy is not connected. -->
-<h2 id="timy">1b. Timy3 Timing (optional)</h2>
+<div class="kx-card">
+<h2 id="timy">Timy3 timing (optional)</h2>
 <div id="timySetup"></div>
+</div>
+</section>
 
-<h2>2. Events</h2>
+<!-- ================================================== Events -->
+<section class="kx-tabpanel" id="tab-events" role="tabpanel" aria-labelledby="tabbtn-events" hidden>
+<div class="kx-card">
+<h2>Events</h2>
 <p class="hint">Events are listed in the running order you set here. Use the
 ▲ / ▼ buttons to move an event up or down — the new order applies everywhere
 at once: the event picker on the Phase page, the Gate Judge and streaming
 control pages, the printed overall results, and the public website.</p>
+<div class="kx-table-wrap">
 <table id="eventTable"><thead>
-  <tr><th style="width:5.5em">Order</th><th>Code</th><th>Name</th><th>Gates</th><th>Rule</th><th>Athletes</th><th>Fit</th><th></th></tr>
+  <tr><th class="kx-col-order">Order</th><th>Code</th><th>Name</th><th>Gates</th><th>Rule</th><th>Athletes</th><th>Fit</th><th></th></tr>
 </thead><tbody></tbody></table>
+</div>
 <details>
 <summary>Add a new event</summary>
 <form id="eventForm">
   <div class="row">
-    <div><label>Event code</label><input required id="e_code" type="text" placeholder="KXM"></div>
-    <div><label>Event name</label><input required id="e_name" type="text" placeholder="Kayak Cross Men"></div>
-    <div><label>Number of gates</label><input required id="e_gates" type="number" min="1" max="8" value="6"></div>
+    <div class="kx-field-narrow"><label for="e_code">Event code</label><input required id="e_code" type="text" placeholder="KXM"></div>
+    <div class="kx-field-wide"><label for="e_name">Event name</label><input required id="e_name" type="text" placeholder="Kayak Cross Men"></div>
+    <div class="kx-field-narrow"><label for="e_gates">Number of gates</label><input required id="e_gates" type="number" min="1" max="8" value="6"></div>
   </div>
   <div class="row">
-    <div style="flex:2"><label>Progression rule</label><select id="e_rule"><option value="">(none yet)</option></select>
-      <span class="hint" style="color:#5a7286">Manage rules on the <a href="/rules.html">Rules page</a>.</span></div>
+    <div class="kx-field-wide"><label for="e_rule">Progression rule</label><select id="e_rule"><option value="">(none yet)</option></select>
+      <span class="hint">Manage rules on the <a href="/rules.html">Progression rules</a> page.</span></div>
   </div>
   <button type="submit">Create event</button>
 </form>
 </details>
 <div class="note" id="eventNote"></div>
+</div>
+</section>
 
-<h2>3. Athletes</h2>
-<p class="note">Event: <select id="athleteEventSelect"></select></p>
+<!-- ================================================== Athletes -->
+<section class="kx-tabpanel" id="tab-athletes" role="tabpanel" aria-labelledby="tabbtn-athletes" hidden>
+<div class="kx-card">
+<h2>Athletes</h2>
+<div class="row kx-end">
+  <div class="kx-field-wide"><label for="athleteEventSelect">Show</label><select id="athleteEventSelect"></select></div>
+  <div class="kx-shrink"><a href="/import-athletes.html">Import athletes →</a></div>
+</div>
+<p class="hint">Bib and name can be corrected here — click into a field, edit
+it, and the change is saved when you leave the field. Use this to fix a
+misspelling or a wrong bib that came in with the athlete CSV or from
+starttiin.fi. A name correction follows the athlete into every event of this
+competition; the bib belongs to that event only. <b>All events</b> lists every
+entry of the competition, so an athlete in two events is shown twice.</p>
+<div class="kx-table-wrap">
 <table id="athleteTable"><thead>
-  <tr><th>Bib</th><th>Name</th><th>Club</th><th>Country</th><th></th></tr>
+  <tr><th class="kx-col-event">Event</th><th class="kx-col-bib">Bib</th><th>First name</th><th>Last name</th><th>Club</th><th>Country</th><th></th></tr>
 </thead><tbody></tbody></table>
-<details>
-<summary>Upload athletes (CSV)</summary>
-<form id="athleteForm">
-  <p class="note">Format: <code>event;bib;first_name;last_name;club;country;icf_id;nf_id</code>
-  — first row is instructions and is skipped; <code>event</code> is the event code (e.g. KXM);
-  icf_id/nf_id are optional. The same competition's file can list multiple events.</p>
-  <input id="a_file" type="file" accept=".csv,text/csv">
-  <button type="submit">Upload athletes</button>
-</form>
-</details>
-<br>
-<p class="note" style="margin:.3rem 0"><a href="/starttiin.html">Upload athletes</a> 
-  - import start lists from starttiin.fi</p>
+</div>
+<p class="hint" id="athleteCount"></p>
 <div class="note" id="athleteNote"></div>
+</div>
+</section>
 
-
-<h2>3b. Branding (optional)</h2>
+<!-- ================================================== Branding -->
+<section class="kx-tabpanel" id="tab-branding" role="tabpanel" aria-labelledby="tabbtn-branding" hidden>
+<div class="kx-card">
+<h2>Branding (optional)</h2>
 <p class="hint">Add a banner image for the public website, and header/footer images
 for printed results and start lists. All are optional and can be added or updated later.
 Images must be PNG or JPG, max 1 MB each.</p>
 
 <form id="brandingForm">
-  <div class="row">
-    <div><label>Competition banner URL (for public website)
-      <input id="b_url" type="url" placeholder="https://example.fi/banner.png"></label></div>
+  <div class="row kx-end">
+    <div class="kx-field-wide"><label for="b_url">Competition banner URL (for public website)</label>
+      <input id="b_url" type="url" placeholder="https://example.fi/banner.png"></div>
+    <div class="kx-shrink"><button type="submit">Save banner URL</button></div>
   </div>
 </form>
-<button type="submit" form="brandingForm">Save banner URL</button>
 <div class="note" id="brandingNote"></div>
 
-<div style="margin-top:1.5rem">
-  <label>PDF header image (PNG/JPG, max 1 MB)
-    <input id="pdf_header" type="file" accept="image/png,image/jpeg,image/svg+xml"></label>
-  <span id="pdf_header_name" style="color:#5a7286; font-size:0.85rem"></span>
-  <button type="button" id="pdf_header_upload">Upload header</button>
-  <button type="button" id="pdf_header_clear" style="display:none">Clear header</button>
+<h3>Printed documents</h3>
+<div class="row kx-end">
+  <div><label for="pdf_header">PDF header image (PNG/JPG, max 1 MB)</label>
+    <input id="pdf_header" type="file" accept="image/png,image/jpeg,image/svg+xml">
+    <span id="pdf_header_name" class="hint"></span></div>
+  <div class="kx-shrink kx-buttons">
+    <button type="button" id="pdf_header_upload">Upload header</button>
+    <button type="button" id="pdf_header_clear" class="danger" hidden>Clear header</button>
+  </div>
 </div>
-
-<div style="margin-top:1rem">
-  <label>PDF footer image (PNG/JPG, max 1 MB)
-    <input id="pdf_footer" type="file" accept="image/png,image/jpeg,image/svg+xml"></label>
-  <span id="pdf_footer_name" style="color:#5a7286; font-size:0.85rem"></span>
-  <button type="button" id="pdf_footer_upload">Upload footer</button>
-  <button type="button" id="pdf_footer_clear" style="display:none">Clear footer</button>
+<div class="row kx-end">
+  <div><label for="pdf_footer">PDF footer image (PNG/JPG, max 1 MB)</label>
+    <input id="pdf_footer" type="file" accept="image/png,image/jpeg,image/svg+xml">
+    <span id="pdf_footer_name" class="hint"></span></div>
+  <div class="kx-shrink kx-buttons">
+    <button type="button" id="pdf_footer_upload">Upload footer</button>
+    <button type="button" id="pdf_footer_clear" class="danger" hidden>Clear footer</button>
+  </div>
 </div>
 <div class="note" id="brandingImageNote"></div>
+</div>
+</section>
 
-<h2>4. Publish to website (optional)</h2>
-<p class="note">Results can be published to the public results website so spectators
-can follow online. The website address and the organization key are configured once
-per server — the same website is used for <b>all</b> competitions. Each competition is
-then connected individually; the website issues it a competition-specific key
-automatically. Once connected, results sync in the background whenever they change.</p>
+<!-- ================================================== Website -->
+<section class="kx-tabpanel" id="tab-publish" role="tabpanel" aria-labelledby="tabbtn-publish" hidden>
+<div class="kx-card">
+<h2 id="publish">Publish to website (optional)</h2>
+<p class="hint">Results can be published to the public results website so spectators
+can follow online. Connect this club to the website once — the same website then
+serves <b>all</b> competitions on this server. Each competition is published
+individually below, and results sync in the background whenever they change.</p>
 
-<form id="webSettingsForm">
-  <div class="row">
-    <div><label>Website address
-      <input id="w_url" type="text" placeholder="https://results.example.fi or https://example.fi/kx-results"></label></div>
-    <div><label>Organization key <span id="w_keyState"></span>
-      <input id="w_orgkey" type="password" autocomplete="off"
-             placeholder="org.xxxxxxxx-…  (leave blank to keep current)"></label></div>
-  </div>
-  <button type="submit">Save website settings</button>
-</form>
-<div class="note" id="webSettingsNote"></div>
+<!-- One section, four states, driven by GET /api/web/enroll/status. The
+     organisation key is created by the website and collected by kx-server:
+     nobody reads it out of an email and nobody types it in. -->
+<div id="enrollSection"><p class="note">Loading…</p></div>
 
-<form id="webConnectForm">
-  <div class="row">
-    <div><label>Active competition
-      <input id="w_comp" type="text" disabled></label></div>
-    <div style="align-self:end">
-      <button type="submit" id="w_connect">Connect to website</button>
-      <button type="button" id="w_syncnow">Sync now</button>
+<details id="enrollAdvanced">
+  <summary>Advanced — I already have an organisation key</summary>
+  <p class="hint">Only needed when the website does not offer automatic
+  enrolment, or when the site administrator issued a key by hand — for example
+  for a second timing laptop belonging to a club that is already registered.</p>
+  <form id="orgKeyForm">
+    <div class="row">
+      <div><label for="a_url">Website address</label>
+        <input id="a_url" type="text"
+               placeholder="https://results.example.fi or https://example.fi/kx-results"></div>
+      <div><label for="a_orgkey">Organisation key</label>
+        <input id="a_orgkey" type="password" autocomplete="off"
+               placeholder="org.xxxxxxxx-…  (leave blank to keep current)"></div>
     </div>
-  </div>
-</form>
-<div class="note" id="webConnectNote"></div>
+    <button type="submit">Save organisation key</button>
+  </form>
+  <div class="note" id="orgKeyNote"></div>
+</details>
+</div>
+
+<div class="kx-card" id="publishBlock">
+  <h2>This competition</h2>
+  <label class="check"><input type="checkbox" id="w_publish">
+    <span id="w_publishLabel">Publish this competition to the website</span></label>
+  <div class="note" id="webConnectNote"></div>
+  <div id="w_publicUrl" class="hint"></div>
+  <div class="kx-buttons"><button type="button" id="w_syncnow">Sync now</button></div>
+  <div id="otherComps" class="hint"></div>
+</div>
+</section>
+
+</main>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -240,9 +287,18 @@ const readFile = file => new Promise((res, rej) => {
   r.onerror = () => rej(new Error('Could not read file'));
   r.readAsText(file);
 });
+// ok: true -> green, false -> red, null -> neutral. The third case exists
+// because "not published yet" is a fact, not a failure, and colouring it red
+// makes the Chief go looking for a problem that is not there.
 const note = (id, msg, ok) => {
-  const el = $(id); el.textContent = msg; el.className = 'note ' + (ok ? 'ok' : 'err');
+  const el = $(id); el.textContent = msg;
+  el.className = 'note ' + (ok === null || ok === undefined ? '' : ok ? 'ok' : 'err');
 };
+// For values that end up inside an HTML attribute. Athlete names and bibs
+// arrive from an uploaded CSV or from starttiin.fi, so they are not this
+// page's to trust.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Local mirror of lib/progression.js:checkRuleFits, for instant UI feedback.
 // The server remains authoritative (POST /api/phase/start-tt enforces this
@@ -259,37 +315,50 @@ function checkRuleFits(rule, n) {
 
 let competitions = [], rules = [], activeCompetitionId = null;
 
-// ---------------------------------------------------------- competitions
+// ----------------------------------------------------------------- print
+// Opens in a new tab so Setup is still here when the print dialog is
+// dismissed, and resets itself so the same document can be picked twice in
+// a row. Both documents follow the active competition, so neither needs a
+// parameter from this page.
+$('printMenu').onchange = () => {
+  const url = $('printMenu').value;
+  $('printMenu').value = '';
+  if (url) window.open(url, '_blank');
+};
+
+// ----------------------------------------------------------- competition
+// Only the ACTIVE competition is editable here. Every other section on this
+// page — events, split-timing, athletes, branding, publishing — is already
+// scoped to it, and the full list lives on Start Here, so a table of all
+// competitions was only ever a way to edit the wrong one by accident.
+// `competitions` is still loaded in full because the branding and website
+// sections look the active row up in it.
 async function loadCompetitions() {
   competitions = await j('GET', '/api/competitions');
-  const TYPE_OPTS = [['DOMESTIC','Domestic'],['INTERNATIONAL','International'],['MIXED','Mixed']];
-  $('compTable').tBodies[0].innerHTML = competitions.map(c => `<tr>
-    <td><input type="text" value="${c.competition_name}" data-id="${c.competition_id}" data-f="competition_name"></td>
-    <td><input type="date" value="${c.start_date}" data-id="${c.competition_id}" data-f="start_date"></td>
-    <td><input type="date" value="${c.end_date}" data-id="${c.competition_id}" data-f="end_date"></td>
-    <td><input type="text" maxlength="3" value="${c.country}" data-id="${c.competition_id}" data-f="country"></td>
-    <td><input type="text" value="${c.location ?? ''}" data-id="${c.competition_id}" data-f="location"></td>
-    <td><select data-id="${c.competition_id}" data-f="type">${TYPE_OPTS.map(([v,l]) =>
-      `<option value="${v}" ${c.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-    </tr>`).join('');
-  $('compTable').querySelectorAll('[data-f]').forEach(el => el.onchange = async () => {
-    const field = el.dataset.f;
-    if (['competition_name', 'start_date', 'end_date', 'country'].includes(field) && !el.value.trim()) {
-      note('compNote', `${field.replace(/_/g,' ')} cannot be empty.`, false); loadCompetitions(); return;
-    }
-    try {
-      await j('PATCH', '/api/competitions',
-        { competition_id: el.dataset.id, [field]: field === 'country' ? el.value.toUpperCase() : el.value });
-      note('compNote', 'Saved.', true);
-      loadCompetitions();
-    } catch (err) { note('compNote', err.message, false); loadCompetitions(); }
-  });
-  if (activeCompetitionId) {
-    const c = competitions.find(x => x.competition_id === activeCompetitionId);
-    if (c) $('navCompName').textContent = c.competition_name;
-    loadTTFields();
-  }
+  if (!activeCompetitionId) return;
+  const c = competitions.find(x => x.competition_id === activeCompetitionId);
+  if (!c) return;
+  $('navCompName').textContent = c.competition_name;
+  fillCompForm(c);
+  loadTTFields();
 }
+
+// Fill the form from the server's copy. Skipped while one of its own fields
+// has focus: this runs again on every 'competitions' notify — a branding
+// save, another tab, a website sync — and overwriting a half-typed name
+// under the Chief's hands would be worse than a slightly stale form.
+function fillCompForm(c) {
+  if ($('compForm').contains(document.activeElement)) return;
+  $('c_name').value     = c.competition_name ?? '';
+  $('c_start').value    = c.start_date ?? '';
+  $('c_end').value      = c.end_date ?? '';
+  $('c_country').value  = c.country ?? '';
+  $('c_location').value = c.location ?? '';
+  $('c_type').value     = c.type ?? 'DOMESTIC';
+  $('c_pin').value      = c.gate_judge_pin ?? '';
+  $('c_admins').value   = (c.admins ?? []).join(', ');
+}
+
 async function loadActiveCompetition() {
   const state = await j('GET', '/api/app-state');
   if (!state.active_competition_id) { location.href = '/start.html'; return; }
@@ -298,25 +367,39 @@ async function loadActiveCompetition() {
   await loadCompetitions();
   await loadEvents();
 }
+
 $('compForm').onsubmit = async e => {
   e.preventDefault();
   try {
-    await j('POST', '/api/competitions', {
-      competition_name: $('c_name').value,
+    await j('PATCH', '/api/competitions', {
+      competition_id: activeCompetitionId,
+      competition_name: $('c_name').value.trim(),
       start_date: $('c_start').value,
       end_date: $('c_end').value,
-      country: $('c_country').value.toUpperCase(),
-      location: $('c_location').value || null,
+      country: $('c_country').value.trim().toUpperCase(),
+      location: $('c_location').value.trim() || null,
       type: $('c_type').value,
-      gate_judge_pin: $('c_pin').value,
+      gate_judge_pin: $('c_pin').value.trim(),
+      // Always the whole list: an address removed from the field is an
+      // admin removed from the competition.
       admins: $('c_admins').value.split(',').map(s => s.trim()).filter(Boolean),
     });
-    note('compNote', 'Competition created. It is not automatically active — use Start Here to switch to it.', true);
-    e.target.reset();
-    loadCompetitions();
+    note('compNote', 'Saved.', true);
+    await loadCompetitions();
+    // Name, dates and location head the printed results and the public
+    // page, so push the change out if this competition is connected.
+    try { await j('POST', '/api/web/sync-now', { competition_id: activeCompetitionId }); }
+    catch { /* not connected to a website — nothing to push */ }
   } catch (err) { note('compNote', err.message, false); }
 };
 
+$('compRevertBtn').onclick = () => {
+  const c = competitions.find(x => x.competition_id === activeCompetitionId);
+  if (!c) return;
+  if (document.activeElement) document.activeElement.blur();
+  fillCompForm(c);
+  note('compNote', 'Unsaved changes discarded.', true);
+};
 // ---------------------------------------------------------------- events
 async function loadEvents() {
   if (!activeCompetitionId) { $('eventTable').tBodies[0].innerHTML = ''; return; }
@@ -334,8 +417,8 @@ async function loadEvents() {
       return `<option value="${r.rule_id}" ${ev.rule_id === r.rule_id ? 'selected' : ''}>${r.rule_name}${r2}</option>`;
     }).join('');
     const deleteBtn = ev.athlete_count > 0
-      ? `<button class="secondary" disabled title="Has ${ev.athlete_count} athlete(s) — remove them first">Delete</button>`
-      : `<button class="secondary" data-delete-event="${ev.event_id}">Delete</button>`;
+      ? `<button class="danger" disabled title="Has ${ev.athlete_count} athlete(s) — remove them first">Delete</button>`
+      : `<button class="danger" data-delete-event="${ev.event_id}">Delete</button>`;
     // Move up / down. The ends are disabled rather than hidden so the
     // buttons don't shift position as rows move — the Chief can click ▼
     // repeatedly on the same spot to walk an event down the schedule.
@@ -351,7 +434,7 @@ async function loadEvents() {
       <td><input type="text" value="${ev.event_name}" data-id="${ev.event_id}" data-f="event_name"></td>
       <td><input type="number" min="1" max="8" value="${ev.gates}" data-id="${ev.event_id}" data-f="gates"></td>
       <td><select data-id="${ev.event_id}" data-f="rule_id">${ruleOptions}</select>
-        <span style="color:#5a7286">${range}</span></td>
+        <span class="kx-muted">${range}</span></td>
       <td>${ev.athlete_count}</td><td>${badge}</td><td>${deleteBtn}</td></tr>`;
   }).join('');
   // Reorder: swap the clicked event with its neighbour and send the whole
@@ -470,59 +553,104 @@ async function loadRules() {
 }
 
 // ------------------------------------------------------------- athletes
+const ALL_EVENTS = '__all';
 async function loadAthleteEventSelect(events) {
   const prev = $('athleteEventSelect').value;
-  $('athleteEventSelect').innerHTML = events.map(ev =>
-    `<option value="${ev.event_id}">${ev.event_code} — ${ev.event_name}</option>`).join('');
-  if (events.some(ev => ev.event_id === prev)) $('athleteEventSelect').value = prev;
+  // "All events" first: the whole competition in one list, with each
+  // entry's event code. Then one option per event, as before.
+  $('athleteEventSelect').innerHTML = (events.length
+    ? `<option value="${ALL_EVENTS}">All events (${events.length})</option>` : '') +
+    events.map(ev =>
+      `<option value="${ev.event_id}">${ev.event_code} — ${ev.event_name}</option>`).join('');
+  if (prev === ALL_EVENTS || events.some(ev => ev.event_id === prev))
+    $('athleteEventSelect').value = prev;
   await loadAthletes();
 }
 async function loadAthletes() {
-  const eventId = $('athleteEventSelect').value;
-  if (!eventId) { $('athleteTable').tBodies[0].innerHTML = ''; return; }
-  const rows = await j('GET', `/api/athletes?event_id=${eventId}`);
-  // Whether removal is allowed: blocked for the whole event once any TT
-  // time has been recorded (matches the server-side guard in
-  // DELETE /api/athletes — checked proactively here just to grey out the
-  // button rather than let the Chief click into a doomed request).
-  let started = false;
-  try {
-    const tt = await j('GET', `/api/phase?event_id=${eventId}&phase=TT&group_no=1`);
-    started = tt.some(r => r.time_ms != null);
-  } catch { /* no TT phase yet — definitely not started */ }
+  const sel = $('athleteEventSelect').value;
+  if (!sel) { $('athleteTable').tBodies[0].innerHTML = ''; $('athleteCount').textContent = ''; return; }
+  const all = sel === ALL_EVENTS;
+  // Saving a field redraws the whole table, and so does every 'athletes'
+  // notify from another tab. Note which box the Chief is in now so it can be
+  // handed back afterwards — without this, tabbing from Bib to First name
+  // drops the cursor on the floor a moment later, mid-word.
+  const focused = document.activeElement;
+  const keepFocus = focused && focused.dataset && focused.dataset.f
+    && $('athleteTable').contains(focused)
+    ? { id: focused.dataset.id, ev: focused.dataset.ev, f: focused.dataset.f,
+        caret: focused.selectionStart }
+    : null;
+  const rows = await j('GET', all
+    ? `/api/athletes?competition_id=${activeCompetitionId}`
+    : `/api/athletes?event_id=${sel}`);
+  // Whether removal is allowed: blocked for an event once any TT time has
+  // been recorded (matches the server-side guard in DELETE /api/athletes —
+  // checked proactively here just to grey out the button rather than let
+  // the Chief click into a doomed request). Per event, since "All events"
+  // mixes events that have started with ones that have not.
+  const started = new Map();
+  for (const evId of new Set(rows.map(r => r.event_id))) {
+    let s = false;
+    try {
+      const tt = await j('GET', `/api/phase?event_id=${evId}&phase=TT&group_no=1`);
+      s = tt.some(r => r.time_ms != null);
+    } catch { /* no TT phase yet — definitely not started */ }
+    started.set(evId, s);
+  }
+  $('athleteCount').textContent = all
+    ? `${rows.length} entr${rows.length === 1 ? 'y' : 'ies'}, ` +
+      `${new Set(rows.map(r => r.athlete_id)).size} athlete(s), ${started.size} event(s).`
+    : `${rows.length} athlete(s) in this event.`;
   $('athleteTable').tBodies[0].innerHTML = rows.map(a => {
-    const removeBtn = started
-      ? `<button class="secondary" disabled title="Time Trial has recorded times — event already started">Remove</button>`
-      : `<button class="secondary" data-remove-athlete="${a.athlete_id}">Remove</button>`;
-    return `<tr><td>${a.bib}</td><td>${a.first_name} ${a.last_name}</td>
-     <td>${a.club ?? ''}</td><td>${a.country ?? ''}</td><td>${removeBtn}</td></tr>`;
+    const removeBtn = started.get(a.event_id)
+      ? `<button class="danger" disabled title="Time Trial has recorded times — event already started">Remove</button>`
+      : `<button class="danger" data-remove-athlete="${a.athlete_id}" data-ev="${a.event_id}">Remove</button>`;
+    // Bib and name are editable; club and country stay as uploaded. Values
+    // go into input attributes here, and these come from a CSV or from
+    // starttiin.fi rather than from anything this page controls, so they are
+    // escaped — an apostrophe in O'Brien is harmless, a stray quote in a
+    // hand-made CSV would not be.
+    const k = `data-id="${a.athlete_id}" data-ev="${a.event_id}"`;
+    return `<tr>
+     <td class="kx-event-code" title="${esc(a.event_name ?? '')}">${esc(a.event_code ?? '')}</td>
+     <td><input type="text" value="${esc(a.bib)}" ${k} data-f="bib" aria-label="Bib"></td>
+     <td><input type="text" value="${esc(a.first_name)}" ${k} data-f="first_name" aria-label="First name"></td>
+     <td><input type="text" value="${esc(a.last_name)}" ${k} data-f="last_name" aria-label="Last name"></td>
+     <td>${esc(a.club ?? '')}</td><td>${esc(a.country ?? '')}</td><td>${removeBtn}</td></tr>`;
   }).join('');
+  $('athleteTable').querySelectorAll('[data-f]').forEach(el => el.onchange = async () => {
+    const field = el.dataset.f;
+    if (!el.value.trim()) {
+      note('athleteNote', `${field.replace(/_/g,' ')} cannot be empty.`, false);
+      loadAthletes(); return;
+    }
+    try {
+      await j('PATCH', '/api/athletes',
+        { event_id: el.dataset.ev, athlete_id: el.dataset.id, [field]: el.value.trim() });
+      note('athleteNote', 'Saved.', true);
+      loadAthletes();
+    } catch (err) { note('athleteNote', err.message, false); loadAthletes(); }
+  });
   $('athleteTable').querySelectorAll('[data-remove-athlete]').forEach(btn => btn.onclick = async () => {
     if (!confirm('Remove this athlete from the event? (Their athlete record is kept — ' +
       'only their entry in this event is removed.)')) return;
     try {
-      await j('DELETE', '/api/athletes', { event_id: eventId, athlete_id: btn.dataset.removeAthlete });
+      await j('DELETE', '/api/athletes', { event_id: btn.dataset.ev, athlete_id: btn.dataset.removeAthlete });
       note('athleteNote', 'Athlete removed from event.', true);
       loadAthletes(); loadEvents();
     } catch (err) { note('athleteNote', err.message, false); }
   });
+  if (keepFocus) {
+    const el = $('athleteTable').querySelector(
+      `[data-id="${keepFocus.id}"][data-ev="${keepFocus.ev}"][data-f="${keepFocus.f}"]`);
+    if (el) {
+      el.focus();
+      if (keepFocus.caret != null) el.setSelectionRange(keepFocus.caret, keepFocus.caret);
+    }
+  }
 }
 $('athleteEventSelect').onchange = loadAthletes;
-$('athleteForm').onsubmit = async e => {
-  e.preventDefault();
-  try {
-    const file = $('a_file').files[0];
-    if (!file) throw new Error('Choose an athletes CSV file first');
-    const csv = await readFile(file);
-    if (!activeCompetitionId) throw new Error('No active competition — use Start Here to select one.');
-    const r = await j('POST', '/api/athletes/upload', { competition_id: activeCompetitionId, csv });
-    let msg = `${r.added} athlete(s) added.`;
-    if (r.errors.length) msg += '\n' + r.errors.join('\n');
-    note('athleteNote', msg, r.errors.length === 0);
-    e.target.reset();
-    loadAthletes(); loadEvents();
-  } catch (err) { note('athleteNote', err.message, false); }
-};
+// CSV upload moved to /import-athletes.html (Check step before saving).
 
 // ---------------------------------------------------------- publish to website
 // ---------------------------------------------------------- branding
@@ -532,9 +660,9 @@ async function loadBranding() {
     if (!c) return;
     $('b_url').value = c.banner_url ?? '';
     $('pdf_header_name').textContent = c.pdf_header_filename ? '✓ ' + c.pdf_header_filename : '';
-    $('pdf_header_clear').style.display = c.pdf_header_filename ? 'block' : 'none';
+    $('pdf_header_clear').hidden = !c.pdf_header_filename;
     $('pdf_footer_name').textContent = c.pdf_footer_filename ? '✓ ' + c.pdf_footer_filename : '';
-    $('pdf_footer_clear').style.display = c.pdf_footer_filename ? 'block' : 'none';
+    $('pdf_footer_clear').hidden = !c.pdf_footer_filename;
   } catch (err) { note('brandingNote', err.message, false); }
 }
 
@@ -583,51 +711,334 @@ $('brandingForm').onsubmit = async e => {
   };
 });
 
+// Section 4 is a small state machine over GET /api/web/enroll/status:
+//
+//   unconfigured   apply form — club details, then a code from the email
+//   pending_email  code box, polled every 5 s so a confirmation made on a
+//                  phone updates this page without anyone touching it
+//   active         "publishing as X", plus the per-competition controls
+//   failed         the reason, then the apply form again
+//
+// The organisation key is created by the website and collected by kx-server
+// over the API. It is never displayed, never typed, and never sent to this
+// page — only whether one exists, and its last four characters so two
+// laptops can be told apart.
+let enrollPollTimer = null;
+let enrollState = null;   // last rendered state; see the re-render guard below
+
 async function loadWebSection() {
+  let s;
   try {
-    const st = await j('GET', '/api/web/settings');
-    $('w_url').value = st.web_base_url ?? '';
-    $('w_keyState').textContent = st.org_key_set ? '(saved)' : '(not set)';
-    const c = competitions.find(x => x.competition_id === activeCompetitionId);
-    $('w_comp').value = c ? c.competition_name : '';
-    const connected = !!(c && c.api_key);
-    $('w_connect').disabled = connected;
-    $('w_syncnow').disabled = !connected;
-    if (connected) {
-      const ws = await j('GET', `/api/web/status?competition_id=${activeCompetitionId}`);
-      const last = ws.last_syncs[0];
-      note('webConnectNote',
-        'Connected.' + (last ? ` Last sync: ${last.status} — ${last.message} (${last.finished_at ?? last.started_at})` : ''),
-        !last || last.status === 'OK');
-    } else {
-      $('webConnectNote').textContent = 'Not connected yet.';
-      $('webConnectNote').className = 'note';
-    }
-  } catch (err) { note('webSettingsNote', err.message, false); }
+    s = await j('GET', '/api/web/enroll/status');
+  } catch (err) {
+    // A kx-server without the enrolment routes, or one that failed to
+    // answer. The manual key is still a way through, so open it rather
+    // than leaving the section empty.
+    $('enrollSection').innerHTML =
+      '<p class="note">Automatic enrolment is unavailable on this server.</p>';
+    $('enrollAdvanced').open = true;
+    note('orgKeyNote', err.message, false);
+    renderConnect({ org_key_set: false });
+    return;
+  }
+
+  const wantsPoll = s.state === 'pending_email';
+  if (wantsPoll && !enrollPollTimer) enrollPollTimer = setInterval(loadWebSection, 5000);
+  if (!wantsPoll && enrollPollTimer) { clearInterval(enrollPollTimer); enrollPollTimer = null; }
+
+  // Re-render only when the state itself changes. Redrawing every 5 s would
+  // wipe the half-typed confirmation code out from under the Chief's hands —
+  // the same reason fillCompForm() skips a form that has focus.
+  if (s.state !== enrollState) {
+    enrollState = s.state;
+    renderEnroll(s);
+  } else if (s.state === 'pending_email' && $('enrollNote')) {
+    $('enrollNote').textContent = s.note ?? '';
+  }
+  renderConnect(s);
 }
 
-$('webSettingsForm').onsubmit = async e => {
+function renderEnroll(s) {
+  const el = $('enrollSection');
+
+  if (s.state === 'active') {
+    el.innerHTML = `
+      <p class="note ok">Publishing as <b>${esc(s.org_name || 'this organisation')}</b>
+         — key ••••${esc(s.org_key_hint)} · ${esc(s.web_base_url ?? '')}</p>
+      <p class="hint">Competitions are published individually below. To move this
+      server to a different organisation, disconnect first — competitions already
+      published stay online, but they stop updating.</p>
+      <button type="button" class="danger" id="enr_disconnect">Disconnect from the website</button>
+      <div class="note" id="enrollNote"></div>`;
+
+    $('enr_disconnect').onclick = async () => {
+      if (!confirm('Disconnect this server from ' + (s.org_name || 'the website') +
+        '?\n\nCompetitions already published stay online, but their results ' +
+        'will stop updating until you connect again.')) return;
+      try {
+        await j('DELETE', '/api/web/enroll');
+        enrollState = null;
+        await loadWebSection();
+      } catch (err) { note('enrollNote', err.message, false); }
+    };
+    return;
+  }
+
+  if (s.state === 'pending_email') {
+    el.innerHTML = `
+      <form id="codeForm">
+        <p class="note">A 6-digit confirmation code has been sent to the contact
+        address for <b>${esc(s.org_name || 'this organisation')}</b>.</p>
+        <div class="row">
+          <div class="kx-field-code"><label for="enr_code">Confirmation code</label>
+            <input id="enr_code" inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="6" required></div>
+          <div class="kx-buttons kx-shrink">
+            <button type="submit">Confirm</button>
+            <button type="button" id="enr_resend">Send a new code</button>
+            <button type="button" class="secondary" id="enr_cancel">Cancel</button>
+          </div>
+        </div>
+        <p class="hint">The email also contains a link that does the same thing.
+        Clicking it on a phone is enough — this page notices within a few seconds.
+        The code is valid for 30 minutes and may be entered three times.</p>
+      </form>
+      <div class="note" id="enrollNote">${esc(s.note ?? '')}</div>`;
+
+    $('codeForm').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        await j('POST', '/api/web/enroll/verify', { email_code: $('enr_code').value });
+        enrollState = null;
+        await loadWebSection();
+        await loadCompetitions();
+      } catch (err) { note('enrollNote', err.message, false); }
+    };
+    $('enr_resend').onclick = async () => {
+      try {
+        await j('POST', '/api/web/enroll/resend');
+        note('enrollNote', 'A new code is on its way.', true);
+      } catch (err) { note('enrollNote', err.message, false); }
+    };
+    $('enr_cancel').onclick = async () => {
+      if (!confirm('Cancel this enrolment? Nothing has been published yet.')) return;
+      await j('DELETE', '/api/web/enroll');
+      enrollState = null;
+      await loadWebSection();
+    };
+    return;
+  }
+
+  // unconfigured / failed
+  const c = competitions.find(x => x.competition_id === activeCompetitionId);
+  el.innerHTML = `
+    ${s.state === 'failed' && s.note ? `<div class="note err">${esc(s.note)}</div>` : ''}
+    <form id="enrollForm">
+      <div class="row">
+        <div><label>Website address</label>
+          <input id="enr_url" type="text" required value="${esc(s.web_base_url ?? '')}"
+                 placeholder="https://example.fi/kx-results"></div>
+      </div>
+      <div class="row">
+        <div class="kx-field-wide"><label for="enr_name">Club or organisation</label>
+          <input id="enr_name" type="text" required maxlength="200"
+                 placeholder="Tampereen Melojat"></div>
+        <div class="kx-field-narrow"><label for="enr_country">Country</label>
+          <input id="enr_country" type="text" required maxlength="3"
+                 placeholder="FIN" class="kx-upper"
+                 value="${esc(c?.country ?? '')}"></div>
+        <div><label>Home town</label>
+          <input id="enr_city" type="text" maxlength="120" placeholder="Tampere"></div>
+      </div>
+      <div class="row">
+        <div><label>Contact person</label>
+          <input id="enr_contact" type="text" maxlength="200"></div>
+        <div><label>Contact email</label>
+          <input id="enr_email" type="text" required maxlength="254"
+                 placeholder="kilpailu@example.fi"></div>
+      </div>
+      <p class="hint">The website sends a confirmation code to this address, so it
+      must be one you can read now. The club name does not have to be unique —
+      if another club is already registered under the same name, that is fine.
+      The home town is only there to tell same-named clubs apart in listings;
+      it is the club's town, not the race venue.</p>
+      <button type="submit" id="enr_submit">Connect to the website</button>
+    </form>
+    <div class="note" id="enrollNote"></div>`;
+
+  $('enrollForm').onsubmit = async e => {
+    e.preventDefault();
+    $('enr_submit').disabled = true;
+    try {
+      const r = await j('POST', '/api/web/enroll', {
+        base_url: $('enr_url').value.trim(),
+        name: $('enr_name').value.trim(),
+        country: $('enr_country').value.trim().toUpperCase(),
+        city: $('enr_city').value.trim(),
+        contact_name: $('enr_contact').value.trim(),
+        contact_email: $('enr_email').value.trim(),
+      });
+      enrollState = null;
+      await loadWebSection();
+      note('enrollNote', `Code sent to ${r.email}.`, true);
+    } catch (err) {
+      $('enr_submit').disabled = false;
+      note('enrollNote', err.message, false);
+      // A website that doesn't offer enrolment is the one failure with an
+      // obvious next step. Open the manual path instead of stopping here.
+      if (/does not offer automatic enrolment/.test(err.message)) {
+        $('enrollAdvanced').open = true;
+        $('a_url').value = $('enr_url').value.trim();
+      }
+    }
+  };
+}
+
+// The per-competition half. The old "Connect to website" button is now a
+// checkbox, because once the club is connected the only remaining question is
+// "yes, publish this one" — which is not a verb.
+//
+// Ticking is a local write that always succeeds; the server registers the
+// competition in the background and this page finds out on the next
+// 'competitions' notify. Four states are possible and all of them are real:
+//
+//   unticked, no key    never published
+//   ticked,   no key    registering, or retrying after a failure
+//   ticked,   key       publishing
+//   unticked, key       published once, now hidden from spectators
+function renderConnect(s) {
+  const c = competitions.find(x => x.competition_id === activeCompetitionId);
+  const hasOrg = !!s.org_key_set;
+  const box = $('w_publish');
+
+  $('w_publishLabel').textContent = c
+    ? `Publish ${c.competition_name} to the website`
+    : 'Publish this competition to the website';
+
+  box.checked = !!(c && c.publish_to_web);
+  box.disabled = !hasOrg || !c;
+  $('w_syncnow').disabled = !(c && c.api_key && c.publish_to_web);
+  $('w_publicUrl').textContent = '';
+
+  renderOtherComps(hasOrg);
+
+  if (!hasOrg) {
+    note('webConnectNote', 'Connect this club to the website first (above).', null);
+    return;
+  }
+  if (!c) {
+    note('webConnectNote', 'No active competition selected.', null);
+    return;
+  }
+  if (!c.publish_to_web && !c.api_key) {
+    note('webConnectNote', 'Not published. Spectators cannot see this competition.', null);
+    return;
+  }
+  if (!c.publish_to_web && c.api_key) {
+    note('webConnectNote',
+      'Hidden from spectators. Results stay on the website but are not visible; '
+      + 'tick the box to show them again.', null);
+    return;
+  }
+
+  // Ticked. Whether it is actually publishing is the server's business, so ask.
+  j('GET', `/api/web/status?competition_id=${activeCompetitionId}`).then(ws => {
+    if (ws.pending) {
+      note('webConnectNote', ws.last_error
+        ? `Waiting for the website — retrying. Last attempt: ${ws.last_error}`
+        : 'Connecting to the website…', false);
+      // Registration finishes in the background and the server announces it
+      // over SSE. Poll anyway: this is the one state the page cannot sit in
+      // wrongly, and a poll that stops the moment it is registered is cheaper
+      // than a Chief of Scoring wondering whether to press it again.
+      schedulePublishPoll();
+      return;
+    }
+    clearPublishPoll();
+    const last = ws.last_syncs?.[0];
+    note('webConnectNote',
+      'Published.' + (last
+        ? ` Last sync: ${last.status} — ${last.message} (${last.finished_at ?? last.started_at})`
+        : ''),
+      !last || last.status === 'OK');
+  }).catch(() => { /* status is a nicety; the section is already usable */ });
+}
+
+// While a registration is outstanding, check every 3 seconds until it lands.
+let publishPollTimer = null;
+
+function schedulePublishPoll() {
+  if (publishPollTimer) return;
+  publishPollTimer = setInterval(async () => {
+    await loadCompetitions();
+    await loadWebSection();
+  }, 3000);
+}
+
+function clearPublishPoll() {
+  if (publishPollTimer) clearInterval(publishPollTimer);
+  publishPollTimer = null;
+}
+
+// A server can hold several competitions and section 4 only ever shows the
+// active one. Without this list, a Chief who has switched active competition
+// has no way to see that last season's race is still being published.
+function renderOtherComps(hasOrg) {
+  const others = competitions.filter(x =>
+    x.competition_id !== activeCompetitionId && (x.publish_to_web || x.api_key));
+  if (!hasOrg || others.length === 0) { $('otherComps').innerHTML = ''; return; }
+
+  $('otherComps').innerHTML =
+    '<b>Other competitions on this server:</b><br>'
+    + others.map(x => `${esc(x.competition_name)} — `
+        + (x.publish_to_web ? 'published' : 'hidden')).join('<br>')
+    + '<br><span class="hint">Switch to one above to change it.</span>';
+}
+
+// Manual fallback: paste a key issued by the site administrator.
+$('orgKeyForm').onsubmit = async e => {
   e.preventDefault();
   try {
     await j('POST', '/api/web/settings', {
-      web_base_url: $('w_url').value,
-      org_key: $('w_orgkey').value || undefined
+      web_base_url: $('a_url').value.trim(),
+      org_key: $('a_orgkey').value.trim() || undefined
     });
-    $('w_orgkey').value = '';
-    note('webSettingsNote', 'Website settings saved.', true);
-    loadWebSection();
-  } catch (err) { note('webSettingsNote', err.message, false); }
+    $('a_orgkey').value = '';
+    note('orgKeyNote', 'Saved.', true);
+    enrollState = null;
+    await loadWebSection();
+  } catch (err) { note('orgKeyNote', err.message, false); }
 };
 
-$('webConnectForm').onsubmit = async e => {
-  e.preventDefault();
+$('w_publish').onchange = async e => {
+  const publish = e.target.checked;
+  const c = competitions.find(x => x.competition_id === activeCompetitionId);
+
+  // Unticking hides results that spectators may already be watching, which is
+  // not obvious from the word "publish" — so say what will happen.
+  if (!publish && c?.api_key) {
+    const ok = confirm(
+      `Stop publishing ${c.competition_name}?\n\n`
+      + 'Results already on the website will be hidden from spectators. '
+      + 'You can publish it again at any time.');
+    if (!ok) { e.target.checked = true; return; }
+  }
+
+  e.target.disabled = true;
   try {
-    $('w_connect').disabled = true;
-    const r = await j('POST', '/api/web/register', { competition_id: activeCompetitionId });
-    note('webConnectNote', `Connected — public page: ${$('w_url').value}${r.public_url}`, true);
-    loadCompetitions().then(loadWebSection);
+    const r = await j('POST', '/api/web/publish', {
+      competition_id: activeCompetitionId, publish
+    });
+    note('webConnectNote',
+      publish
+        ? (r.registered ? 'Publishing.' : 'Connecting to the website…')
+        : 'Hidden from spectators.',
+      publish ? true : null);
+    await loadCompetitions();
+    await loadWebSection();
   } catch (err) {
-    $('w_connect').disabled = false;
+    e.target.checked = !publish;
+    e.target.disabled = false;
     note('webConnectNote', err.message, false);
   }
 };
@@ -638,13 +1049,17 @@ $('w_syncnow').onclick = async () => {
     note('webConnectNote', `Synced — ${r.updated} row(s) pushed to the website.`, true);
   } catch (err) { note('webConnectNote', err.message, false); }
 };
-
 // notify + fetch: live updates from the server (e.g. Phase page in another tab).
 // 'app-state' (active competition changed elsewhere) reloads the whole
 // page — simplest way to avoid partial-state bugs across the several
 // sections that all derive from which competition is active.
-new EventSource('/api/stream').onmessage = ev => {
-  if (ev.data === 'competitions') loadCompetitions();
+window.addEventListener('beforeunload', () => {
+  if (enrollPollTimer) clearInterval(enrollPollTimer);
+  clearPublishPoll();
+});
+
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = ev => {
+  if (ev.data === 'competitions') loadCompetitions().then(loadWebSection);
   if (ev.data === 'events') loadEvents();
   if (ev.data === 'rules') { loadRules(); loadEvents(); }
   if (ev.data === 'athletes') loadAthletes();

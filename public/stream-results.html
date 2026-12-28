@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>KX-Results — Stream: Results</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/icon.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: transparent; }
 
   /* Pure OBS Browser Source overlay. One fixed URL, no selection UI — what
-     it shows is controlled remotely from stream-results-control.html via
+     it shows is controlled remotely from stream-director.html (Streaming overlays) via
      server-side stream_state (see schema.sql). 1920x1080, transparent,
      renders nothing when there's nothing to show. */
   body {
@@ -32,6 +32,8 @@
   #resultPanel td.timing { text-align: right; color: #cdd9e3; font-size: 17px; width: 130px; }
   #resultPanel td.timing.fault { color: #ffb703; font-weight: 700; }
 </style>
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
 </head>
 <body>
 
@@ -195,7 +197,7 @@ function renderTable(title, subtitle, rows, comp, showTiming) {
 
 // notify + fetch: pick up a remote-control change (stream-state) or a
 // rank/result edit — no action needed at the streaming PC at all.
-new EventSource('/api/stream').onmessage = e => {
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
   if (['stream-state', 'events', 'results', 'athletes'].includes(e.data)) refresh();
 };
 

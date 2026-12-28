@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KX-Results — Print</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/icon.png">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -30,17 +30,19 @@
     padding: 15mm 15mm 20mm; box-shadow: 0 0 12px rgba(0,0,0,.15);
   }
 
-  #sheetHeader { display: flex; justify-content: space-between; align-items: flex-start;
-    border-bottom: 3px solid #16324a; padding-bottom: .6rem; margin-bottom: 1.2rem; }
+  #sheetHeader { border-bottom: 3px solid #16324a;
+    padding-bottom: .6rem; margin-bottom: 1.2rem; }
   #sheetHeader .titles h1 { font-size: 1.3rem; margin: 0 0 .2rem; }
   #sheetHeader .titles .comp { font-size: .95rem; color: #46647a; }
   #sheetHeader .titles .meta { font-size: .85rem; color: #5a7286; margin-top: .3rem; }
-  /* Designated extension point for a future competition-level header logo
-     (e.g. main sponsor / event organizer) — intentionally empty and
-     invisible until that data exists; sized so an <img> dropped in later
-     needs no layout changes. See README "PDF printing" section. */
-  #headerLogo { max-height: 60px; max-width: 200px; }
-  #headerLogo img { max-height: 60px; max-width: 200px; object-fit: contain; }
+  /* Competition-level header image, uploaded in Setup: a full-width
+     letterhead banner across the printable area, not a corner mark. The
+     treatment is print-competition.html's, deliberately — one uploaded
+     banner has to look the same on every document handed out at the venue.
+     Empty and invisible until an image is uploaded. */
+  #headerLogo { width: 100%; }
+  #headerLogo img { display: block; width: 100%; height: auto;
+    max-height: 151px; object-fit: contain; margin-bottom: .6rem; }
 
   table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
   thead { display: table-header-group; }   /* repeat header on every printed page */
@@ -51,12 +53,13 @@
   td.timing.fault { color: #b34700; font-weight: 700; }
 
   #sheetFooter { margin-top: 1.5rem; padding-top: .5rem; border-top: 1px solid #cdd9e3;
-    display: flex; justify-content: space-between; align-items: center;
     font-size: .78em; color: #5a7286; }
-  /* Same extension point as the header logo, for a future footer image
-     (e.g. sponsor row). Empty and invisible until populated. */
-  #footerLogo { max-height: 36px; }
-  #footerLogo img { max-height: 36px; object-fit: contain; }
+  /* Full-width footer banner (typically a sponsor strip), matching the
+     header. Sits below the printed-at stamp so the stamp is never crowded
+     out by the artwork. */
+  #footerLogo { width: 100%; }
+  #footerLogo img { display: block; width: 100%; height: auto;
+    max-height: 94px; object-fit: contain; margin-top: .5rem; }
 
   .note { padding: 1rem 1.2rem; color: #7a2e2e; }
 
@@ -78,12 +81,12 @@
 
 <div id="sheet" style="display:none">
   <div id="sheetHeader">
+    <div id="headerLogo"></div>
     <div class="titles">
       <div class="comp" id="compLine"></div>
       <h1 id="titleLine"></h1>
       <div class="meta" id="metaLine"></div>
     </div>
-    <div id="headerLogo"></div>
   </div>
 
   <table>
@@ -157,6 +160,15 @@ async function main() {
     comps = await j('GET', '/api/competitions');
   } catch (e) { $('errorNote').textContent = e.message; return; }
   const comp = comps.find(c => c.competition_id === info.competition_id) ?? {};
+
+  // Header / footer images, uploaded once per competition in Setup. Optional:
+  // a competition with none still prints, and the two slots stay invisible.
+  try {
+    const branding = await j('GET',
+      `/api/competition/${info.competition_id}/pdf-branding`);
+    if (branding.header) $('headerLogo').innerHTML = `<img src="${branding.header}" alt="">`;
+    if (branding.footer) $('footerLogo').innerHTML = `<img src="${branding.footer}" alt="">`;
+  } catch (e) { /* print without them */ }
 
   let rows = await j('GET', `/api/phase?event_id=${eventId}&phase=${phase}&group_no=${groupNo}`);
   // Same pre-competition fallback as the streaming Start List overlay: if

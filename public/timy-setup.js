@@ -116,12 +116,12 @@ const TimySetup = (() => {
 
       <div class="row">
         <div><label>Serial port</label><select id="timyPort">${sel}</select></div>
-        <div style="max-width:9rem"><label>Baud</label><select id="timyBaud">
+        <div class="timy-baud"><label>Baud</label><select id="timyBaud">
           ${BAUDS.map(b => `<option ${b === (status.port?.baud ?? 9600) ? 'selected' : ''}>${b}</option>`).join('')}
         </select></div>
       </div>
-      <div class="row" style="align-items:flex-end">
-        <div style="flex:0">
+      <div class="row kx-end">
+        <div class="kx-buttons">
           <button id="timyRescan" type="button">Rescan ports</button>
           <button id="timyConnect" type="button">Connect</button>
           <button id="timyForce" type="button">Connect anyway</button>

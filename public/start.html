@@ -4,76 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KX-Results — Start Here</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<style>
-  body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #16324a; max-width: 520px; margin: 1.5rem auto; }
-  h1 { font-size: 1.3rem; margin-bottom: .3rem; }
-  h2 { font-size: 1.05rem; margin-top: 2rem; border-bottom: 2px solid #e8eff5; padding-bottom: .3rem; }
-  nav { margin-bottom: 1rem; font-size: .85rem; }
-  nav a { color: #5a7286; margin-right: .8rem; }
-  .hint { color: #5a7286; font-size: .9rem; margin-bottom: 1rem; }
-  select, input, button { font: inherit; padding: .6rem; margin: .3rem 0; width: 100%;
-    border-radius: 6px; border: 1px solid #b7c6d4; box-sizing: border-box; }
-  button { background: #16324a; color: white; border: none; cursor: pointer; font-weight: 600; }
-  button.secondary { background: white; color: #16324a; border: 1px solid #b7c6d4; font-weight: normal; }
-  label { display: block; font-size: .8rem; color: #46647a; margin-top: .8rem; }
-  .row { display: flex; gap: .6rem; }
-  .row > div { flex: 1; }
-  .note { font-size: .9rem; margin-top: .5rem; }
-  .note.err { color: #7a2e2e; }
-  .note.ok { color: #256029; }
-  .current {
-    background: #eef6ff; border-radius: 8px; padding: .9rem 1.1rem; margin: 1rem 0;
-  }
-  .current strong { display: block; font-size: 1.05rem; margin-bottom: .4rem; }
-  details summary { cursor: pointer; color: #5a7286; font-size: .9rem; margin-top: 1.5rem; }
-</style>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/kx.css">
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
 </head>
-<body>
-<h1>KX-Results</h1>
-<p class="hint">Result service for ICF Kayak Cross competitions.</p>
-<nav><a href="/rules.html">Rules</a> <a href="/gate-judge.html">Gate Judge</a>
-  <a href="/stream-startlist-control.html">Stream Control: Start List</a>
-  <a href="/stream-results-control.html">Stream Control: Results</a></nav>
+<body data-page="start">
+<header class="kx-topbar">
+  <a class="kx-brand" href="/"><img src="/icon.png" alt=""><span>KX-Results</span></a>
+  <span class="kx-topbar-sep" aria-hidden="true"></span>
+  <div class="kx-comp"><span class="kx-comp-label">Active competition</span><strong id="navCompName">—</strong></div>
+  <a class="kx-switch" href="/start.html">Switch</a>
+</header>
+<div class="kx-layout">
+<nav class="kx-sidebar" id="kxSidebar" aria-label="Main menu"></nav>
+<script src="/kx-shell.js"></script>
+<main class="kx-main">
 
-<div class="current" id="currentBox" style="display:none">
+<div class="kx-page-head">
+  <div>
+    <div class="kx-crumb">Result service for ICF Kayak Cross competitions</div>
+    <h1>Competitions</h1>
+  </div>
+</div>
+
+<div class="kx-callout current" id="currentBox" hidden>
   <strong>Currently active: <span id="currentName"></span></strong>
   <a href="/" id="continueLink">Continue to the Phase page →</a>
 </div>
 
+<section class="kx-card kx-start">
 <h2>Select an existing competition</h2>
-<select id="selComp"></select>
-<button id="selectBtn" type="button">Make this the active competition</button>
+<div class="row kx-end">
+  <div class="kx-field-wide"><label for="selComp">Competition</label><select id="selComp"></select></div>
+  <div class="kx-shrink"><button id="selectBtn" type="button" class="primary">Make this the active competition</button></div>
+</div>
 <div class="note" id="selectNote"></div>
+</section>
 
-<details>
-<summary>Or create a new competition</summary>
-<form id="compForm" style="margin-top: .8rem">
-  <label>Competition name</label>
-  <input required id="c_name" type="text" placeholder="Finnish Championships 2026">
+<section class="kx-card">
+<h2>Create a new competition</h2>
+<form id="compForm">
   <div class="row">
-    <div><label>Start date</label><input required id="c_start" type="date"></div>
-    <div><label>End date</label><input required id="c_end" type="date"></div>
+    <div><label for="c_name">Competition name</label>
+      <input required id="c_name" type="text" placeholder="Finnish Championships 2026"></div>
   </div>
   <div class="row">
-    <div><label>Country (3-letter)</label><input required id="c_country" type="text" maxlength="3" placeholder="FIN"></div>
-    <div><label>Location</label><input id="c_location" type="text" placeholder="Helsinki"></div>
+    <div><label for="c_start">Start date</label><input required id="c_start" type="date"></div>
+    <div><label for="c_end">End date</label><input required id="c_end" type="date"></div>
+    <div class="kx-field-narrow"><label for="c_country">Country (3-letter)</label><input required id="c_country" type="text" maxlength="3" placeholder="FIN" class="kx-upper"></div>
+    <div><label for="c_location">Location</label><input id="c_location" type="text" placeholder="Helsinki"></div>
   </div>
   <div class="row">
-    <div><label>Type</label><select id="c_type">
+    <div><label for="c_type">Type</label><select id="c_type">
       <option value="DOMESTIC">Domestic</option>
       <option value="INTERNATIONAL">International</option>
       <option value="MIXED">Mixed</option>
     </select></div>
-    <div><label>Gate Judge PIN</label><input required id="c_pin" type="text" placeholder="1234"></div>
+    <div class="kx-field-narrow"><label for="c_pin">Gate Judge PIN</label><input required id="c_pin" type="text" placeholder="1234"></div>
+    <div class="kx-field-wide"><label for="c_admins">Admin emails (comma-separated, optional)</label>
+      <input id="c_admins" type="text" placeholder="chief@example.com"></div>
   </div>
-  <label>Admin emails (comma-separated, optional)</label>
-  <input id="c_admins" type="text" placeholder="chief@example.com">
   <button type="submit">Create and make active</button>
 </form>
-</details>
 <div class="note" id="createNote"></div>
+</section>
 
+</main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const j = (m, url, body) => fetch(url, { method: m,
@@ -91,9 +89,9 @@ async function loadCurrent() {
   const state = await j('GET', '/api/app-state');
   if (state.active_competition_id) {
     $('currentName').textContent = state.competition_name;
-    $('currentBox').style.display = 'block';
+    $('currentBox').hidden = false;
   } else {
-    $('currentBox').style.display = 'none';
+    $('currentBox').hidden = true;
   }
   return state;
 }
@@ -137,7 +135,7 @@ $('compForm').onsubmit = async e => {
   } catch (err) { note('createNote', err.message, false); }
 };
 
-new EventSource('/api/stream').onmessage = e => {
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
   if (e.data === 'app-state' || e.data === 'competitions') loadCompetitions();
 };
 

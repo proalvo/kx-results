@@ -4,50 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KX-Results — Progression Rules</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<style>
-  body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #16324a; max-width: 900px; }
-  h1 { font-size: 1.2rem; }
-  nav { margin-bottom: 1rem; }
-  nav a { margin-right: 1rem; }
-  select, input, textarea, button { font: inherit; padding: .3rem .5rem; margin: .15rem 0; }
-  input[type=text], input[type=number] { width: 100%; box-sizing: border-box; }
-  table { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
-  th, td { border: 1px solid #b7c6d4; padding: .3rem .55rem; text-align: left; font-size: .92em; }
-  th { background: #e8eff5; }
-  form { background: #f7fafc; border: 1px solid #dbe6ee; border-radius: 6px; padding: .8rem 1rem; margin-bottom: .8rem; }
-  form .row { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .3rem; }
-  form .row > div { flex: 1; min-width: 140px; }
-  label { display: block; font-size: .8em; color: #46647a; margin-bottom: .1rem; }
-  .note { white-space: pre-line; margin: .4rem 0; }
-  .note.ok { color: #256029; }
-  .note.err { color: #7a2e2e; }
-  .hint { color: #5a7286; font-size: .85em; }
-</style>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/kx.css">
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
 </head>
-<body>
-<h1>KX-Results — Progression Rules</h1>
-<nav><a href="/start.html">Start Here</a> <a href="/">Phase page</a> | <a href="/setup.html">Setup</a> | <a href="/rules.html">Rules</a> | <a href="/gate-judge.html">Gate Judge</a> | <a href="/stream-startlist-control.html">Stream Control: Start List</a> | <a href="/stream-results-control.html">Stream Control: Results</a></nav>
+<body data-page="rules">
+<header class="kx-topbar">
+  <a class="kx-brand" href="/"><img src="/icon.png" alt=""><span>KX-Results</span></a>
+  <span class="kx-topbar-sep" aria-hidden="true"></span>
+  <div class="kx-comp"><span class="kx-comp-label">Active competition</span><strong id="navCompName">—</strong></div>
+  <a class="kx-switch" href="/start.html">Switch</a>
+</header>
+<div class="kx-layout">
+<nav class="kx-sidebar" id="kxSidebar" aria-label="Main menu"></nav>
+<script src="/kx-shell.js"></script>
+<main class="kx-main">
 
+<div class="kx-page-head">
+  <div>
+    <div class="kx-crumb">Competition</div>
+    <h1>Progression rules</h1>
+  </div>
+</div>
+
+<section class="kx-card">
+<h2>Rules</h2>
 <p class="hint">Progression rules are generic and reusable across competitions — set these up
 once (e.g. one rule per athlete-count bracket: 12–16, 17–18, 19–20, 28), then pick the
 right one for each event on the Setup page.</p>
-
+<div class="kx-table-wrap">
 <table id="ruleTable"><thead>
   <tr><th>Name</th><th>Description</th><th>Athlete range</th><th>Steps</th></tr>
 </thead><tbody></tbody></table>
+</div>
+</section>
 
+<section class="kx-card">
 <h2>Upload a new rule</h2>
 <form id="ruleForm">
-  <label>Rule JSON file</label>
-  <input id="r_file" type="file" accept=".json,application/json">
+  <div class="row kx-end">
+    <div><label for="r_file">Rule JSON file</label>
+      <input id="r_file" type="file" accept=".json,application/json"></div>
+    <div class="kx-shrink"><button type="submit">Upload rule</button></div>
+  </div>
   <p class="hint">Rule name, description, athlete range, and progression/final-result
     data all come from the file — nothing to fill in here. See
     <code>/rules/*.json</code> in the project for worked examples.</p>
-  <button type="submit">Upload rule</button>
 </form>
 <div class="note" id="ruleNote"></div>
+</section>
 
+</main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const j = (m, url, body) => fetch(url, { method: m,
@@ -105,7 +114,7 @@ $('ruleForm').onsubmit = async e => {
   } catch (err) { note('ruleNote', err.message, false); }
 };
 
-new EventSource('/api/stream').onmessage = ev => {
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = ev => {
   if (ev.data === 'rules') loadRules();
 };
 

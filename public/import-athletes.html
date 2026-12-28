@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KX-Results — Import athletes</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/kx.css">
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
+</head>
+<body data-page="import">
+<header class="kx-topbar">
+  <a class="kx-brand" href="/"><img src="/icon.png" alt=""><span>KX-Results</span></a>
+  <span class="kx-topbar-sep" aria-hidden="true"></span>
+  <div class="kx-comp"><span class="kx-comp-label">Active competition</span><strong id="navCompName">—</strong></div>
+  <a class="kx-switch" href="/start.html">Switch</a>
+</header>
+<div class="kx-layout">
+<nav class="kx-sidebar" id="kxSidebar" aria-label="Main menu"></nav>
+<script src="/kx-shell.js"></script>
+<main class="kx-main">
+
+<div class="kx-page-head">
+  <div>
+    <div class="kx-crumb">Competition</div>
+    <h1>Import athletes</h1>
+    <p class="hint">Athletes are added to the events of the active competition.
+    Create the events on <a href="/setup.html#tab-events">Setup › Events</a> first.
+    Bibs and names can be corrected afterwards on
+    <a href="/setup.html#tab-athletes">Setup › Athletes</a>.</p>
+  </div>
+</div>
+
+<!-- CSV file: Choose file → Check → Save. The Check step is a dry run of the
+     same server code that saves (POST /api/athletes/upload with
+     check_only), so what it shows is exactly what Save will do. -->
+<section class="kx-card kx-import" id="csvCard" aria-labelledby="csvTitle">
+  <div class="kx-card-headrow">
+    <h2 id="csvTitle">CSV file</h2>
+    <ol class="kx-steps" aria-label="Steps">
+      <li id="step1" aria-current="step"><span>1</span>Choose file</li>
+      <li id="step2"><span>2</span>Check</li>
+      <li id="step3"><span>3</span>Save</li>
+    </ol>
+  </div>
+
+  <!-- Step 1 -->
+  <div id="paneChoose">
+    <p class="hint">Format: <code>event;bib;first_name;last_name;club;country;icf_id;nf_id</code>.
+    The first row is instructions and is skipped. <code>event</code> is the event
+    code (e.g. KXM); icf_id and nf_id are optional. One file can list several events.</p>
+    <form id="chooseForm">
+      <div class="row kx-end">
+        <div class="kx-field-wide"><label for="csvFile">CSV file</label>
+          <input id="csvFile" type="file" accept=".csv,text/csv,text/plain"></div>
+        <div class="kx-shrink"><button type="submit" id="checkBtn">Check file</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="paneCheck" hidden>
+    <p class="hint">Nothing is saved yet. Rows marked <b>left out</b> are skipped;
+    rows marked <b>check</b> are saved but worth a look. Fix the file and choose
+    it again, or save what is OK now.</p>
+    <p class="kx-check-file" id="checkFile"></p>
+    <div class="kx-chips" id="checkSummary"></div>
+    <div id="checkTables"></div>
+    <div class="kx-buttons">
+      <button type="button" id="saveBtn" class="primary">Save</button>
+      <button type="button" id="backBtn">Back — choose another file</button>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="paneDone" hidden>
+    <div class="now-live" id="doneMsg"></div>
+    <div class="kx-buttons">
+      <a href="/setup.html#tab-athletes">See the athletes on Setup › Athletes →</a>
+      <button type="button" id="againBtn">Import another file</button>
+    </div>
+  </div>
+
+  <div class="note" id="csvNote"></div>
+</section>
+
+<h2 class="kx-section-label">Integrations</h2>
+<div class="kx-integrations">
+  <section class="kx-card" aria-labelledby="intStarttiin">
+    <h3 id="intStarttiin">starttiin.fi</h3>
+    <p>Start lists from the registration system of the Finnish Canoeing and
+    Rowing Federation. Needs the race’s raceId and API key (API-avain).</p>
+    <div class="kx-card-foot"><a class="kx-btn-link" href="/starttiin.html">Open starttiin.fi import →</a></div>
+  </section>
+  <section class="kx-card kx-card-dashed" aria-labelledby="intMore">
+    <h3 id="intMore">More integrations</h3>
+    <p class="hint">Each integration that is installed appears here as its own
+    card, with its own set-up and import steps. All of them end in the same
+    Check step as the CSV file.</p>
+  </section>
+</div>
+
+</main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function j(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' },
+                                body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const note = (msg, ok) => { $('csvNote').textContent = msg; $('csvNote').className = 'note ' + (ok ? 'ok' : 'err'); };
+const readFile = file => new Promise((res, rej) => {
+  const fr = new FileReader();
+  fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error);
+  fr.readAsText(file);
+});
+
+let activeCompetitionId = null;
+let checked = null;                 // { name, csv, plan }
+
+async function loadState() {
+  const st = await j('GET', '/api/app-state');
+  activeCompetitionId = st.active_competition_id || null;
+  $('navCompName').textContent = st.competition_name || 'No active competition';
+  if (!activeCompetitionId)
+    note('No active competition — choose one on Competitions first.', false);
+}
+
+function showStep(n) {
+  [['paneChoose', 1], ['paneCheck', 2], ['paneDone', 3]].forEach(([id, k]) => $(id).hidden = k !== n);
+  [1, 2, 3].forEach(k => {
+    const li = $('step' + k);
+    li.classList.toggle('done', k < n);
+    if (k === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+}
+
+function renderCheck(name, plan) {
+  $('checkFile').textContent = name;
+  const chip = (cls, text) => `<span class="kx-chip ${cls}">${text}</span>`;
+  $('checkSummary').innerHTML =
+    chip('ok', `${plan.to_add} athlete${plan.to_add === 1 ? '' : 's'} to add`) +
+    (plan.warnings ? chip('warn', `${plan.warnings} to check`) : '') +
+    (plan.left_out ? chip('error', `${plan.left_out} left out`) : '');
+
+  // Group by event in file order; rows whose event is unknown go last.
+  const groups = new Map();
+  for (const r of plan.rows) {
+    const key = r.event_id ? r.event_code : '\u0000unknown';
+    if (!groups.has(key)) groups.set(key, { title: r.event_id
+      ? `${esc(r.event_code)} — ${esc(r.event_name)}` : 'Not an event of this competition', rows: [] });
+    groups.get(key).rows.push(r);
+  }
+  const ordered = [...groups.entries()].sort((a, b) =>
+    (a[0] === '\u0000unknown') - (b[0] === '\u0000unknown'));
+  const label = { ok: 'OK', warn: 'Check', error: 'Left out' };
+  $('checkTables').innerHTML = ordered.map(([, g]) => `
+    <h3>${g.title} <span class="kx-muted">· ${g.rows.length} row${g.rows.length === 1 ? '' : 's'}</span></h3>
+    <div class="kx-check-wrap"><table class="kx-check-table">
+      <thead><tr><th>Line</th><th>Event</th><th>Bib</th><th>Name</th><th>Club</th><th>Country</th><th>Check</th></tr></thead>
+      <tbody>${g.rows.map(r => `
+        <tr class="${r.status}">
+          <td>${r.line}</td><td>${esc(r.event_code)}</td><td>${esc(r.bib)}</td>
+          <td><b>${esc(r.first_name)} ${esc(r.last_name)}</b></td>
+          <td>${esc(r.club)}</td><td>${esc(r.country)}</td>
+          <td><span class="kx-status ${r.status}">${label[r.status]}</span>${
+            r.message ? ' ' + esc(r.message) : ''}</td>
+        </tr>`).join('')}</tbody>
+    </table></div>`).join('') ||
+    '<p class="hint">The file has no athlete rows (only the instruction row?).</p>';
+
+  $('saveBtn').textContent = `Save ${plan.to_add} athlete${plan.to_add === 1 ? '' : 's'}`;
+  $('saveBtn').disabled = plan.to_add === 0;
+}
+
+$('chooseForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const file = $('csvFile').files[0];
+    if (!file) throw new Error('Choose a CSV file first.');
+    if (!activeCompetitionId) throw new Error('No active competition — choose one on Competitions first.');
+    const csv = await readFile(file);
+    const plan = await j('POST', '/api/athletes/upload',
+      { competition_id: activeCompetitionId, csv, check_only: true });
+    checked = { name: file.name, csv, plan };
+    note('', true);
+    renderCheck(file.name, plan);
+    showStep(2);
+  } catch (err) { note(err.message, false); }
+};
+
+$('saveBtn').onclick = async () => {
+  if (!checked) return;
+  $('saveBtn').disabled = true;
+  try {
+    const r = await j('POST', '/api/athletes/upload',
+      { competition_id: activeCompetitionId, csv: checked.csv });
+    $('doneMsg').innerHTML = `<strong>${r.added} athlete${r.added === 1 ? '' : 's'} saved</strong>` +
+      (r.left_out ? ` · ${r.left_out} row${r.left_out === 1 ? '' : 's'} left out` : '') +
+      ` from ${esc(checked.name)}.`;
+    note('', true);
+    showStep(3);
+  } catch (err) { note(err.message, false); $('saveBtn').disabled = false; }
+};
+
+const restart = () => { checked = null; $('chooseForm').reset(); note('', true); showStep(1); };
+$('backBtn').onclick = restart;
+$('againBtn').onclick = restart;
+
+// Another tab (or the starttiin.fi import) may add athletes or events while
+// a file is waiting in the Check step; check it again so Save stays honest.
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = async ev => {
+  if (ev.data === 'app-state') { await loadState(); restart(); return; }
+  if ((ev.data === 'athletes' || ev.data === 'events') && checked && !$('paneCheck').hidden) {
+    try {
+      checked.plan = await j('POST', '/api/athletes/upload',
+        { competition_id: activeCompetitionId, csv: checked.csv, check_only: true });
+      renderCheck(checked.name, checked.plan);
+    } catch { /* keep the last check on screen */ }
+  }
+};
+
+loadState().catch(err => note(err.message, false));
+</script>
+</body>
+</html>

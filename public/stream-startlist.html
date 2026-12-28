@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>KX-Results — Stream: Start List</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/icon.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: transparent; }
 
   /* Pure OBS Browser Source overlay. This page has ONE fixed URL and no
      selection UI at all — what it shows is controlled remotely from
-     stream-startlist-control.html via server-side stream_state (see
+     stream-director.html (Streaming overlays) via server-side stream_state (see
      schema.sql), not via a query string. 1920x1080, transparent, renders
      nothing when there's nothing to show — an overlay must never cover
      the video feed with a placeholder box the way an on-screen app
@@ -52,6 +52,8 @@
     padding: 6px 20px; text-transform: uppercase; font-size: 15px; white-space: nowrap;
   }
 </style>
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
 </head>
 <body>
 
@@ -205,7 +207,7 @@ async function renderLowerThird(ev) {
 // notify + fetch: pick up a remote-control change (stream-state), an
 // active-heat change, or a start-list edit — no action needed at the
 // streaming PC at all.
-new EventSource('/api/stream').onmessage = e => {
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
   if (['stream-state', 'events', 'results', 'athletes'].includes(e.data)) refresh();
 };
 

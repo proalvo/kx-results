@@ -40,25 +40,9 @@ const TimyPanel = (() => {
     return d;
   });
 
-  const CSS = `
-  #timyPanel { margin: .8rem 0; }
-  .timy-head { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
-    background: #f4f8fb; border: 1px solid #d6e2ec; border-radius: 6px;
-    padding: .45rem .8rem; font-size: .9rem; }
-  .timy-dot { width: .6rem; height: .6rem; border-radius: 50%; background: #b7c6d4; }
-  .timy-dot.on { background: #256029; }
-  .timy-dot.off { background: #7a2e2e; }
-  .timy-imp { border: 1px solid #d6e2ec; border-left: 4px solid #256029;
-    border-radius: 6px; padding: .5rem .8rem; margin-top: .45rem; background: #fff; }
-  .timy-imp.flagged { border-left-color: #c58b00; background: #fffdf5; }
-  .timy-imp.first { box-shadow: 0 0 0 2px #d8e5ef; }
-  .timy-meta { color: #5a7286; font-size: .8rem; font-family: ui-monospace, monospace; }
-  .timy-athlete { font-size: 1rem; font-weight: 600; }
-  .timy-time { font-family: ui-monospace, monospace; font-size: 1.3rem; font-weight: 600; }
-  .timy-why { color: #7a4f00; font-size: .85rem; margin: .2rem 0; }
-  .timy-row { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-top: .3rem; }
-  .timy-empty { color: #5a7286; font-size: .88rem; padding: .5rem 0; }
-  `;
+  // Styling for this panel (.timy-head, .timy-imp, .timy-dot, …) lives in
+  // /kx.css with the rest of the application — this module only emits
+  // markup and toggles classes.
 
   let competitionId = null;
   let candidates = [];          // every TT slot, in running order
@@ -77,7 +61,7 @@ const TimyPanel = (() => {
       <span class="timy-dot ${cls}"></span>
       <strong>Timy3</strong>
       <span>${st.connected ? esc(where) : 'not connected'}${st.connected ? '' : warn}</span>
-      <span style="flex:1"></span>
+      <span class="kx-spacer"></span>
       <span class="timy-meta">${impulses.length} waiting</span>
     </div>`;
   }
@@ -192,7 +176,6 @@ const TimyPanel = (() => {
     const st = await j('GET', '/api/timy/status').catch(() => ({ available: false }));
     if (!st.available) return;                 // bridge not installed — stay invisible
 
-    document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
     const state = await j('GET', '/api/app-state');
     competitionId = state.active_competition_id;
     await refresh();

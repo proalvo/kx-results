@@ -4,118 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KX-Results — Phase</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<style>
-  body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #16324a; }
-  h1 { font-size: 1.2rem; }
-  select, input, button { font: inherit; padding: .3rem .5rem; margin: .15rem; }
-  table { border-collapse: collapse; margin-top: 1rem; }
-  th, td { border: 1px solid #b7c6d4; padding: .35rem .6rem; text-align: left; }
-  th { background: #e8eff5; }
-  td.gate { cursor: pointer; text-align: center; min-width: 3.2em; user-select: none; }
-  td.gate.FLT { background: #ffe2a8; font-weight: 600; }
-  td.gate.RAL { background: #ffb3b3; font-weight: 600; }
-  input.time { width: 6.5em; } input.finish { width: 3.5em; }
-  .bar { margin-top: 1rem; }
-  .note { color: #7a2e2e; margin-top: .5rem; white-space: pre-line; }
-  .hint { color: #5a7286; font-size: .85rem; }
-  #liveToggle.on { background: #256029; color: white; }
-
-  /* ---- Phase / Heat navigation ------------------------------------
-     Phase and Heat are stepped with buttons rather than picked from a
-     dropdown: at the scoring desk the next thing you want is almost
-     always the adjacent phase or the next heat, and a two-click
-     open-then-pick gesture (or a mis-scrolled select) is the wrong
-     tool for that. Phase steps left/right along the competition's
-     canonical order (TT-Q-RQ-QF-SF-F-RESULT, as returned by
-     /api/phases); Heat steps up/down through the heats of the phase
-     currently shown. Ends of a run disable rather than wrap, so the
-     buttons also read as a position indicator. */
-  .nav { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap;
-         background: #f4f8fb; border: 1px solid #d6e2ec; border-radius: 6px;
-         padding: .5rem .8rem; }
-  .nav-group { display: flex; align-items: center; gap: .4rem; }
-  .nav-group > .lbl { color: #5a7286; font-size: .78rem; letter-spacing: .05em;
-                      text-transform: uppercase; margin-right: .1rem; }
-  button.step { width: 2.5rem; height: 2.5rem; padding: 0; margin: 0;
-                display: inline-flex; align-items: center; justify-content: center;
-                font-size: 1rem; line-height: 1; color: #16324a;
-                background: #fff; border: 1px solid #b7c6d4; border-radius: 5px;
-                cursor: pointer; }
-  button.step:hover:not(:disabled) { background: #e8eff5; }
-  button.step:active:not(:disabled) { background: #d8e5ef; }
-  button.step:disabled { opacity: .3; cursor: default; }
-  .vstack { display: flex; flex-direction: column; gap: .18rem; }
-  .vstack button.step { height: 1.65rem; }
-  .val { min-width: 4.6rem; text-align: center; padding: 0 .2rem; }
-  .val b { font-size: 1.05rem; display: block; line-height: 1.1; }
-  .val small { display: block; color: #5a7286; font-size: .72rem; }
-</style>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/kx.css">
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
 </head>
-<body>
-<h1>KX-Results — Phase page (Chief of Scoring)</h1>
-<nav style="margin-bottom:.4rem"><a href="/start.html">Start Here</a> | <a href="/">Phase page</a> | <a href="/setup.html">Setup</a> | <a href="/rules.html">Rules</a> | <a href="/gate-judge.html">Gate Judge</a> | <a href="/stream-startlist-control.html">Stream Control: Start List</a> | <a href="/stream-results-control.html">Stream Control: Results</a></nav>
-<nav style="margin-bottom:1rem; font-size:.9rem; color:#5a7286">Active competition: <strong id="navCompName" style="color:#16324a">—</strong> (<a href="/start.html">switch</a>)</nav>
+<body data-page="phase">
+<header class="kx-topbar">
+  <a class="kx-brand" href="/"><img src="/icon.png" alt=""><span>KX-Results</span></a>
+  <span class="kx-topbar-sep" aria-hidden="true"></span>
+  <div class="kx-comp"><span class="kx-comp-label">Active competition</span><strong id="navCompName">—</strong></div>
+  <a class="kx-switch" href="/start.html">Switch</a>
+</header>
+<div class="kx-layout">
+<nav class="kx-sidebar" id="kxSidebar" aria-label="Main menu"></nav>
+<script src="/kx-shell.js"></script>
+<main class="kx-main">
 
-<div class="nav">
+<div class="kx-page-head">
+  <div>
+    <div class="kx-crumb">Chief of Scoring</div>
+    <h1>Phase &amp; results</h1>
+  </div>
+  <div class="kx-actions">
+    <!-- One menu rather than a button per document. The list grows (start
+         lists for every event joined it) and each entry would otherwise cost
+         a permanent slot in the toolbar, which is where the working controls
+         live. -->
+    <select id="printMenu" aria-label="Print">
+      <option value="">Print…</option>
+      <option value="phase">This heat — start list / results</option>
+      <option value="/print-startlists.html">Start lists — all events</option>
+      <option value="/print-competition.html">Competition results — all events</option>
+    </select>
+    <button id="liveToggle" type="button">Live tracking: OFF</button>
+  </div>
+</div>
+
+<!-- Phase / Heat navigation. Phase and Heat are stepped with buttons rather
+     than picked from a dropdown: at the scoring desk the next thing you want
+     is almost always the adjacent phase or the next heat. Phase steps
+     left/right along the competition's canonical order (TT-Q-RQ-QF-SF-F-
+     RESULT, as returned by /api/phases); Heat steps up/down through the heats
+     of the phase currently shown. Ends of a run disable rather than wrap, so
+     the buttons also read as a position indicator. -->
+<section class="kx-navigator" aria-label="Event, phase and heat">
   <div class="nav-group">
-    <span class="lbl">Event</span>
+    <label class="lbl" for="event">Event</label>
     <select id="event"></select>
   </div>
 
   <div class="nav-group">
     <span class="lbl">Phase</span>
-    <button class="step" id="phasePrev" type="button"
-            aria-label="Previous phase" title="Previous phase (←)">&#9664;</button>
-    <span class="val" id="phaseVal" aria-live="polite"><b>—</b><small>&nbsp;</small></span>
-    <button class="step" id="phaseNext" type="button"
-            aria-label="Next phase" title="Next phase (→)">&#9654;</button>
+    <div class="stepper">
+      <button class="step" id="phasePrev" type="button"
+              aria-label="Previous phase" title="Previous phase (←)">&#9664;</button>
+      <span class="val" id="phaseVal" aria-live="polite"><b>—</b><small>&nbsp;</small></span>
+      <button class="step" id="phaseNext" type="button"
+              aria-label="Next phase" title="Next phase (→)">&#9654;</button>
+    </div>
   </div>
 
   <div class="nav-group">
     <span class="lbl">Heat</span>
-    <span class="val" id="groupVal" aria-live="polite"><b>—</b><small>&nbsp;</small></span>
-    <span class="vstack">
-      <button class="step" id="groupPrev" type="button"
-              aria-label="Previous heat" title="Previous heat (↑)">&#9650;</button>
-      <button class="step" id="groupNext" type="button"
-              aria-label="Next heat" title="Next heat (↓)">&#9660;</button>
-    </span>
+    <div class="stepper">
+      <span class="val" id="groupVal" aria-live="polite"><b>—</b><small>&nbsp;</small></span>
+      <span class="vstack">
+        <button class="step" id="groupPrev" type="button"
+                aria-label="Previous heat" title="Previous heat (↑)">&#9650;</button>
+        <button class="step" id="groupNext" type="button"
+                aria-label="Next heat" title="Next heat (↓)">&#9660;</button>
+      </span>
+    </div>
   </div>
 
-  <button id="reload">Reload</button>
-  <span class="hint">Arrow keys step phase (← →) and heat (↑ ↓) when no field is focused.</span>
-</div>
+  <span class="kx-spacer"></span>
+  <button id="reload" type="button">Reload</button>
+</section>
 
-<div class="bar" style="background:#eef6ff; padding:.4rem .6rem; border-radius:5px">
-  <button id="liveToggle">Live tracking: OFF</button>
+<section class="kx-live" aria-label="Gate Judge status">
   <span id="activeHeatStatus">Gate Judge phones see: —</span>
-</div>
-
-<div class="bar">
-  <button id="startTT">Create Time Trial start list</button>
-  <button id="rank">Auto-rank this heat</button>
-  <button id="progress">Apply progression from this phase</button>
-  <button id="official">Compile Official Result</button>
-  <button id="print">Print this phase</button>
-  <button id="printComp">Print competition results</button>
-  <span class="hint">Gate cells: click to cycle — · FLT · RAL (revocations kept in audit trail).
-  Time, Finish, Status, Rank and Slot are editable; edits are saved on change.</span>
-</div>
+  <span class="kx-spacer"></span>
+  <span class="hint">Arrow keys step phase (← →) and heat (↑ ↓) when no field is focused.</span>
+</section>
 
 <!-- Shown only while a TT with split-time timing is open: states the clock
      reading this event's slot 1 goes on, so a split can be sanity-checked
      without working the athlete counts out by hand. -->
-<div id="ttSplitBanner" class="hint" style="display:none; margin:.5rem 0"></div>
+<div id="ttSplitBanner" hidden></div>
 
 <!-- ALGE Timy3 impulse queue. Rendered by /timy-panel.js, and only when the
      optional timy-bridge/ is installed on this machine — otherwise
      /api/timy/status answers { available: false } and this stays empty. -->
 <div id="timyPanel"></div>
 
-<table id="tbl"><thead></thead><tbody></tbody></table>
+<section class="kx-card kx-results-card" aria-label="Start list and results">
+  <div class="kx-card-head">
+    <h2>Start list &amp; results</h2>
+    <span class="hint">Gate cells: click to cycle — · FLT · RAL (revocations kept in audit trail).
+    Time, Finish, Status, Rank and Slot are editable; edits are saved on change.</span>
+  </div>
+  <div class="kx-scroll">
+    <table id="tbl"><thead></thead><tbody></tbody></table>
+  </div>
+</section>
 
 <div class="note" id="note"></div>
+
+<div class="kx-toolbar">
+  <button id="startTT" type="button">Create Time Trial start list</button>
+  <button id="rank" type="button">Auto-rank this heat</button>
+  <button id="progress" type="button" class="primary">Apply progression from this phase</button>
+  <button id="official" type="button">Compile Official Result</button>
+</div>
+
+</main>
+</div>
 
 <!-- Optional Timy3 timing. Loaded before the page script so TimyPanel exists
      by the time init() is called at the bottom; it is a no-op when the
@@ -315,11 +319,11 @@ document.addEventListener('keydown', e => {
 // the stored times can never disagree about the athlete counts.
 async function renderSplitBanner(splitTiming) {
   const b = $('ttSplitBanner');
-  if (!splitTiming) { b.style.display = 'none'; return; }
+  if (!splitTiming) { b.hidden = true; return; }
   let c;
   try { c = await j('GET', `/api/tt-clock?event_id=${eventId}`); }
-  catch { b.style.display = 'none'; return; }
-  if (!c.enabled) { b.style.display = 'none'; return; }
+  catch { b.hidden = true; return; }
+  if (!c.enabled) { b.hidden = true; return; }
   const parts = [
     'Split-time timing: enter the shared-stopwatch reading in Split — Time is calculated.',
     `Slot 1 starts at ${fmt(c.first_slot_offset_ms)} on the clock, ` +
@@ -332,13 +336,13 @@ async function renderSplitBanner(splitTiming) {
       : `One clock across all events: this event is first, so it carries the time shift.`);
   }
   b.textContent = parts.join(' ');
-  b.style.display = '';
+  b.hidden = false;
 }
 
 async function loadTable() {
   if (!eventId || !curPhase) {
     $('tbl').tBodies[0].innerHTML = '';
-    $('ttSplitBanner').style.display = 'none';
+    $('ttSplitBanner').hidden = true;
     return;
   }
   const rows = await j('GET',
@@ -501,15 +505,19 @@ $('official').onclick = async () => {
   } catch (e) { $('note').textContent = e.message; }
 };
 $('reload').onclick = loadTable;
-$('print').onclick = () => {
+// Printed documents. "This heat" is the only one that needs the page's own
+// event/phase/heat selection; the other two are competition-level and
+// follow the active competition by themselves. Opened in a new tab so this
+// page keeps its place, and the menu resets so the same document can be
+// picked twice in a row.
+$('printMenu').onchange = () => {
+  const what = $('printMenu').value;
+  $('printMenu').value = '';
+  if (!what) return;
+  if (what !== 'phase') { window.open(what, '_blank'); return; }
   if (!eventId || !curPhase) { $('note').textContent = 'Select a phase first.'; return; }
-  const url = `/print.html?event_id=${eventId}&phase=${curPhase}&group_no=${curGroup}`;
-  window.open(url, '_blank');
+  window.open(`/print.html?event_id=${eventId}&phase=${curPhase}&group_no=${curGroup}`, '_blank');
 };
-// Whole-competition results (every event's final classification), as
-// opposed to the per-heat sheet above. Competition-level, so it follows
-// the active competition rather than the selected event/phase.
-$('printComp').onclick = () => window.open('/print-competition.html', '_blank');
 $('event').onchange = () => loadPhases();
 
 // notify + fetch: any server-side change triggers a table refresh.
@@ -517,7 +525,7 @@ $('event').onchange = () => loadPhases();
 // the Start Here page) reloads the whole page — simplest way to avoid
 // partial-state bugs across the several dependent controls (event, phase,
 // heat) that all derive from which competition is active.
-new EventSource('/api/stream').onmessage = ev => {
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = ev => {
   if (ev.data === 'results') {
     // Don't destroy/rebuild the table while a cell is focused (typing a
     // time, tabbing through Finish positions) — this fires on EVERY save,
