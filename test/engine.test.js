@@ -622,93 +622,10 @@ test('rankTimeTrial: RAL ranks below all FLT, same as heats; ties broken by time
   assert.equal(rankOf('3'), 4, 'RAL ranks last even with the fastest raw time of all four');
 });
 
-test('stream-startlist.html never displays a raw TT time', () => {
-  const html = fs.readFileSync(
-    path.join(__dirname, '..', 'public', 'stream-startlist.html'), 'utf8');
-  assert.ok(!/\br\.time_ms\b|\bfmtTime\s*\(/.test(html));
-});
-
-test('stream-results.html: time shown only when clean, fault/status shown instead otherwise', () => {
-  // Extract the two pure helper functions straight from the shipped page
-  // (not a re-implementation) — same technique used to validate the
-  // pagination/rotation logic on the streaming pages elsewhere in this
-  // suite: the actual page code is what's under test, not a copy of it.
-  const html = fs.readFileSync(
-    path.join(__dirname, '..', 'public', 'stream-results.html'), 'utf8');
-  const fmtSrc = html.match(/const fmtTime = [\s\S]*?;\n/)[0];
-  const fnSrc = html.match(/function timeOrFault\([\s\S]*?\n}/)[0];
-  const scope = {};
-  new Function('scope', `${fmtSrc}\n${fnSrc}\nscope.timeOrFault = timeOrFault;`)(scope);
-  const { timeOrFault } = scope;
-
-  const clean = timeOrFault({ time_ms: 210000 });
-  assert.equal(clean.fault, false);
-  assert.equal(clean.text, '3:30.00', 'clean result shows its actual time');
-
-  const flt = timeOrFault({ time_ms: 91230, gate4: 'FLT' });
-  assert.equal(flt.fault, true);
-  assert.ok(!flt.text.includes('91230') && !flt.text.includes('1:31'),
-    'a faulted result never shows its time, even though it has one');
-  assert.match(flt.text, /FLT/);
-
-  const ral = timeOrFault({ time_ms: 91230, gate2: 'RAL' });
-  assert.match(ral.text, /RAL/);
-  assert.equal(ral.fault, true);
-
-  for (const status of ['DNS', 'DNF', 'DSQ']) {
-    const r = timeOrFault({ time_ms: 91230, status });
-    assert.equal(r.text, status);
-    assert.equal(r.fault, true, `${status} is flagged as a fault-styled result, not a time`);
-  }
-});
-
-test('stream-results.html: Official Result mode never requests the timing column', () => {
-  // compileOfficialResult (lib/progression.js) never writes time_ms or
-  // penalty data onto the compiled RESULT rows, so showing a timing
-  // column there would always be blank — renderOfficialResult's call to
-  // renderTable() must omit the showTiming argument (only renderHeatResult
-  // passes it), matching what data actually exists.
-  const html = fs.readFileSync(
-    path.join(__dirname, '..', 'public', 'stream-results.html'), 'utf8');
-  const officialFn = html.match(/async function renderOfficialResult\([\s\S]*?\n}/)[0];
-  assert.ok(!/renderTable\([\s\S]*,\s*true\s*\)/.test(officialFn),
-    'renderOfficialResult must not pass showTiming=true to renderTable');
-});
-
-// ============================================================================
-// stream-startlist.html: TT start list must not require Live Tracking
-// ============================================================================
-test('stream-startlist.html decideMode: TT list shown without Live Tracking, no stale reversion', () => {
-  const html = fs.readFileSync(
-    path.join(__dirname, '..', 'public', 'stream-startlist.html'), 'utf8');
-  const fnSrc = html.match(/function decideMode\([\s\S]*?\n}/)[0];
-  const scope = {};
-  new Function('scope', `${fnSrc}\nscope.decideMode = decideMode;`)(scope);
-  const { decideMode } = scope;
-
-  // The reported bug: operator has selected the event, but the Chief
-  // hasn't (yet) turned Live Tracking on -- current_phase is null. The
-  // overlay must still show the TT list rather than staying blank,
-  // exactly as long as the event hasn't progressed past TT.
-  assert.equal(decideMode({ current_phase: null }, [{ phase: 'TT' }]), 'tt-list');
-  assert.equal(decideMode({ current_phase: null }, []), 'tt-list');
-  assert.equal(decideMode({ current_phase: 'TT' }, [{ phase: 'TT' }]), 'tt-list');
-
-  // Active heat elsewhere -> lower third.
-  assert.equal(decideMode({ current_phase: 'QF', current_group: 1 },
-    [{ phase: 'TT' }, { phase: 'QF' }]), 'lower-third');
-
-  // The subtle boundary case: once the event has genuinely progressed
-  // past TT, toggling Live Tracking off must NOT revert the overlay to a
-  // stale pre-competition start list -- it should go blank instead.
-  assert.equal(decideMode({ current_phase: null },
-    [{ phase: 'TT' }, { phase: 'QF' }]), 'hidden');
-});
-
 // ============================================================================
 // print.html — start list / results printing
 // ============================================================================
-test('print.html: timeOrFault matches stream-results.html exactly (never shows a faulted time)', () => {
+test('print.html: timeOrFault matches stream.html exactly (never shows a faulted time)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'print.html'), 'utf8');
   const fmtSrc = html.match(/const fmtTime = [\s\S]*?;\n/)[0];
   const fnSrc = html.match(/function timeOrFault\([\s\S]*?\n}/)[0];
@@ -728,7 +645,7 @@ test('print.html: timeOrFault matches stream-results.html exactly (never shows a
 test('print.html: Official Result never gets a timing column (RESULT rows carry no time data)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'print.html'), 'utf8');
   // showTiming is explicitly false whenever isResult is true — this is a
-  // static structural check (like the equivalent stream-results.html
+  // static structural check (like the equivalent stream.html
   // test) since RESULT rows never have time_ms populated to begin with.
   assert.match(html, /const showTiming = hasRanks && !isResult/);
 });

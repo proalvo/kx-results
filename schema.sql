@@ -344,22 +344,18 @@ CREATE TABLE sync_log (
     message        TEXT                                -- error detail / rows pushed
 );
 
--- What each streaming overlay currently shows — the "remote control" state.
--- Exactly one row per stream_key, always. The OBS-facing display pages
--- (stream-startlist.html, stream-results.html) have ONE permanently fixed
--- URL with no query string; they read this table (refreshed live via SSE)
--- to know what to render. The corresponding *-control.html pages are what
--- the streaming operator actually clicks around during the competition —
--- every change there PATCHes this table instead of changing a URL, which
--- is the whole point: a big competition would otherwise need a different
--- OBS Browser Source URL for every heat, which isn't operable in practice.
+-- What the stream shows — the "remote control" state. At most one row,
+-- because the stream shows one graphic at a time. The overlay (stream.html)
+-- has ONE fixed URL that is added to the streaming software once; it reads
+-- this row (refreshed live via SSE) to know what to draw. The streaming
+-- director changes the row from stream-director.html, never the URL.
+-- event_id NULL means the graphic is hidden and the overlay draws nothing.
 CREATE TABLE stream_state (
-    stream_key TEXT PRIMARY KEY CHECK (stream_key IN ('startlist', 'results')),
-    event_id   TEXT REFERENCES event(event_id),
-    mode       TEXT CHECK (mode IS NULL OR mode IN ('official', 'heat')),
-                                                       -- 'results' stream only
-    phase      TEXT,                                  -- 'results' stream, mode='heat' only
-    group_no   INTEGER,                                -- 'results' stream, mode='heat' only
+    stream_key TEXT PRIMARY KEY DEFAULT 'main' CHECK (stream_key = 'main'),
+    event_id   TEXT REFERENCES event(event_id) ON DELETE SET NULL,
+    graphic    TEXT CHECK (graphic IN ('startlist', 'heat', 'final')),
+    phase      TEXT,                                  -- not used by 'final'
+    group_no   INTEGER,                               -- not used by 'final'
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 

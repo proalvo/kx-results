@@ -220,7 +220,7 @@ function affiliation(athlete, competition) {
 const fmtTime = ms => ms == null ? '' :
   `${Math.floor(ms/60000)}:${String(Math.floor(ms%60000/1000)).padStart(2,'0')}.${String(Math.floor(ms%1000/10)).padStart(2,'0')}`;
 
-// Same priority as stream-results.html: status > RAL > FLT > time — a
+// Same priority as stream.html: status > RAL > FLT > time — a
 // time is never shown next to an unseen fault, since rank already
 // reflects the fault and the time didn't decide it.
 function timeOrFault(r) {
