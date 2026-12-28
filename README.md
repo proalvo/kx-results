@@ -11,8 +11,6 @@ Main screen to orgestrate the competition:
 ------
 ![KX-Results main screen](documents/images/kx-results-index-1-2-0.png) 
 
-https://github.com/proalvo/kx-results/blob/main/documents/images/kx-results-index-1-2-0.png
-
 -----
 
 
