@@ -7,7 +7,7 @@
 - `kx-shell.js`: builds the text-only left menu (Competition / Officials / Streaming / Output), marks the current page, writes the active competition into the top bar, adds a Menu button on small screens and runs the tab panels.
 - `icon.png`: the KX icon. It's used in the top bar, as the browser favicon and as the Electron window and launcher icon. A copy is in `build/icon.png`.
 
-**Pages moved to the shell:** `index.html` (Phase & results), `setup.html`, `start.html` (Competitions), `rules.html`, `starttiin.html`, `stream-startlist-control.html`, `stream-results-control.html`. Each one now has:
+**Pages moved to the shell:** `index.html` (Phase & results), `setup.html`, `start.html` (Competitions), `rules.html`, `starttiin.html`, and the stream control pages (since replaced by `stream-director.html`). Each one now has:
 - a top bar with the icon, the KX-Results name, the active competition and a Switch link
 - the left menu
 - content in cards
@@ -20,27 +20,22 @@
 **JavaScript:** `timy-panel.js` no longer injects a CSS string, and `timy-setup.js` no longer writes inline styles. Their look is in `kx.css`.
 
 **Not changed on purpose:**
-- `stream-results.html` and `stream-startlist.html` are transparent 1080p OBS overlays.
+- `stream.html` is a transparent 1080p overlay for the streaming software.
 - `print*.html` are paper layouts.
 
 **Server:** `server.js` now serves `.png`, `.ico` and `.json` with the correct content types, and adds `charset=utf-8` to text types.
 
-## Streaming overlays (streaming director's page)
+## Stream director (streaming director's page)
 
-The Start list graphics and Results graphics controls are now one standalone page, `public/stream-director.html`, for the streaming director.
-- **Standalone:** like the Gate Judge screen, it has no menu and no PIN, so it can run on a separate computer or tablet.
-- **Active competition:** it always works on the active competition. The top bar shows that competition and a Connected / Not connected indicator.
-- **Two columns,** Start list graphics and Results graphics:
-  - Each has a green LIVE box showing what is on air now, kept current across every open window.
-  - Each has an event list and its own "Show on … stream" button.
-  - Results also has Official / Final Result or a specific heat, chosen with the Phase / Heat steppers or the arrow keys.
-- **Same event for both:** one event list drives both graphics.
-  - It is remembered on that computer.
-  - Choosing an event only selects it. Nothing goes on air until a Show button is pressed.
-  - When it is switched on, it takes the start list's event.
-- **Browser sources for the streaming software:** both overlay addresses with Copy buttons. If the page was opened through localhost, they use this computer's network address. The section is open the first time on a computer and folded after that.
-- **Menu:** the Streaming group now has one entry, **Streaming overlays ↗**, which opens the page in its own browser window and reuses it on later clicks.
-- **Old addresses:** `stream-startlist-control.html` and `stream-results-control.html` now forward to the new page, so old bookmarks keep working.
+`public/stream-director.html` controls one overlay, `public/stream.html`, which shows one graphic at a time.
+- **Standalone:** like the Gate Judge screen, it has no menu and no PIN, so it can run on a separate computer or tablet. It works on the active competition.
+- **Left side:** event, graphic (Start list, Heat result or Final Result), phase and heat, Show on stream / Hide from stream, and the link for the streaming software with a Copy button. If the page was opened through localhost, the link uses this computer's network address.
+- **Right side:** a preview of the full 16:9 picture on a checkerboard, and what is on the stream now. The preview gets a green frame when it is the graphic on the stream.
+- **Choosing only changes the preview.** The stream changes when Show or Hide is pressed.
+- **The director chooses the start list's heat.** It no longer follows the heat the Chief of Scoring has open.
+- **Menu:** the Streaming group's entry is now **Stream director ↗**.
+- **Removed:** `stream-startlist.html`, `stream-results.html` and their `-control` pages. Streaming software that uses the old addresses must be given the new link.
+- **Database:** `stream_state` now holds one row. An older `kx.db` is upgraded when the server starts, with the graphic hidden.
 
 ## Leaderboard in the menu
 
@@ -87,19 +82,6 @@ The Start list graphics and Results graphics controls are now one standalone pag
 - A count line under the table shows the number of entries, athletes and events.
 - The CSV upload is replaced by a link to Import athletes.
 - `GET /api/athletes` now also accepts `?competition_id=…`. Rows from either form include `event_code` and `event_name`.
-
-## Stream control pages use the active competition (now part of Streaming overlays)
-
-`stream-startlist-control.html` and `stream-results-control.html` no longer have a competition picker:
-- They always list the events of the active competition, which is chosen on Competitions.
-- If the active competition is switched while a page is open, the event list and the top bar follow without a reload. The selected event is kept when the list refreshes.
-- With no events in the active competition, the page says so, and the "Show this" button does nothing.
-
-**Wording on both pages:**
-- "OBS Browser Source" → "Browser source for the streaming software". OBS Studio is mentioned only as an example.
-- The address field label is now "Browser source address".
-- The claims "set this ONCE", "forever" and "it never changes" are removed. The hint now says to update the address in the streaming software if this computer's IP address changes.
-- "Overlay" wording became "streaming graphics" or "Preview in a new tab".
 
 ## Outdoor contrast
 

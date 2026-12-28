@@ -40,7 +40,7 @@
     ]],
     ['Streaming', [
       // The streaming director's own page; opens in its own window.
-      ['Streaming overlays',    '/stream-director.html', 'stream-director', 'window'],
+      ['Stream director',       '/stream-director.html', 'stream-director', 'window'],
     ]],
     ['Output', [
       ['Print start lists',     '/print-startlists.html',  'print-startlists', true],
@@ -75,7 +75,7 @@
       </div>`).join('');
   }
 
-  // ---- Leaderboard / Streaming overlays: LAN address, own window -----------
+  // ---- Leaderboard / Stream director: LAN address, own window -----------
   // Both are usually shown on a screen or another computer at the venue, so its link should be one that works there. When this GUI was
   // opened through localhost, swap in this computer's network address (from
   // /api/server-address); when it was opened by IP or name, keep that.

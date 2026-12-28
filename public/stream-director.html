@@ -3,135 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KX-Results — Streaming overlays</title>
+<title>KX-Results — Stream director</title>
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="stylesheet" href="/kx.css">
 <!-- One shared live-update connection for all tabs (see kx-events.js). -->
 <script src="/kx-events.js"></script>
 </head>
-<!-- Streaming overlays: the streaming director's own page. Like the Gate
-     Judge screen it stands alone (no menu, no PIN) so it can run on a
-     separate computer or tablet next to the streaming software. It controls
-     both overlays — Start list (stream-startlist.html) and Results
-     (stream-results.html) — and always works on the ACTIVE competition. -->
+<!-- The streaming director's own page. Like the Gate Judge screen it stands
+     alone (no menu, no PIN) so it can run on a separate computer or tablet next
+     to the streaming software. It works on the ACTIVE competition and controls
+     the one overlay, stream.html, which shows one graphic at a time.
+     Choosing something only changes the preview; the stream changes when
+     "Show on stream" / "Hide from stream" is pressed. -->
 <body class="kx-sd" data-page="stream-director">
 <header class="kx-topbar">
   <span class="kx-brand"><img src="/icon.png" alt=""><span>KX-Results</span></span>
   <span class="kx-topbar-sep" aria-hidden="true"></span>
-  <div class="kx-comp"><span class="kx-comp-label">Streaming overlays</span><strong id="navCompName">—</strong></div>
+  <div class="kx-comp"><span class="kx-comp-label">Stream director</span><strong id="navCompName">—</strong></div>
   <span class="kx-spacer"></span>
   <span class="kx-conn" id="conn" role="status">Connecting…</span>
 </header>
 
-<main class="kx-sd-main">
-
-<!-- Same event for both: one event list drives both columns. Remembered on
-     this computer. Choosing an event only selects it; nothing goes on air
-     until a "Show on … stream" button is pressed. -->
-<section class="kx-sd-bar" aria-label="Event">
-  <label class="kx-switch-label" for="sameEvent">
-    <input type="checkbox" role="switch" id="sameEvent">
-    <span class="kx-switch-track" aria-hidden="true"><span></span></span>
-    Same event for both
-  </label>
-  <div class="kx-sd-both" id="bothWrap" hidden>
-    <label for="bothEvent">Event</label>
-    <select id="bothEvent"></select>
-  </div>
-  <p class="hint" id="sameHint">Turn on to use one event for both graphics.</p>
-</section>
-
-<div class="kx-sd-cols">
-
-  <!-- ============================ Start list graphics -->
-  <section class="kx-card kx-sd-col" aria-labelledby="hSL">
-    <h2 id="hSL">Start list graphics</h2>
-    <div class="kx-onair" id="slLive">Not on air</div>
-    <div class="kx-sd-event">
-      <label for="slEvent" id="slEventLabel">Event</label>
-      <select id="slEvent"></select>
-      <div class="kx-sd-shared" id="slShared" hidden></div>
+<div class="kx-sd-layout">
+  <aside class="kx-sd-panel" aria-label="Stream controls">
+    <div>
+      <label for="event">Event</label>
+      <select id="event"></select>
     </div>
-    <p class="hint">Shows the start list of the heat the Chief of Scoring has
-    open in this event.</p>
-    <div class="kx-sd-foot">
-      <button type="button" class="primary kx-big" id="slSetLive">Show on Start list stream</button>
-      <a href="/stream-startlist.html" target="_blank" rel="noopener">Preview ↗</a>
-    </div>
-  </section>
 
-  <!-- ============================ Results graphics -->
-  <section class="kx-card kx-sd-col" aria-labelledby="hRes">
-    <h2 id="hRes">Results graphics</h2>
-    <div class="kx-onair" id="resLive">Not on air</div>
-    <div class="kx-sd-event">
-      <label for="resEvent" id="resEventLabel">Event</label>
-      <select id="resEvent"></select>
-      <div class="kx-sd-shared" id="resShared" hidden></div>
-    </div>
-    <div class="kx-sd-modes" role="radiogroup" aria-label="Result to show">
-      <label><input type="radio" name="mode" value="official" checked> Official / Final Result</label>
-      <label><input type="radio" name="mode" value="heat"> A specific heat's result</label>
-    </div>
-    <!-- Phase steps left/right along the competition's order (/api/phases),
-         Heat up/down within the phase. RESULT is left out of the phase run:
-         "Official / Final Result" above covers it. -->
-    <div id="heatPicker" hidden>
-      <div class="steppers">
-        <div class="nav-group">
-          <span class="lbl">Phase</span>
-          <div class="stepper">
-            <button class="step" id="phasePrev" type="button"
-                    aria-label="Previous phase" title="Previous phase (←)">&#9664;</button>
-            <span class="val" id="phaseVal" aria-live="polite"><b>—</b><small>&nbsp;</small></span>
-            <button class="step" id="phaseNext" type="button"
-                    aria-label="Next phase" title="Next phase (→)">&#9654;</button>
-          </div>
-        </div>
-        <div class="nav-group">
-          <span class="lbl">Heat</span>
-          <div class="stepper">
-            <span class="val" id="groupVal" aria-live="polite"><b>—</b><small>&nbsp;</small></span>
-            <span class="vstack">
-              <button class="step" id="groupPrev" type="button"
-                      aria-label="Previous heat" title="Previous heat (↑)">&#9650;</button>
-              <button class="step" id="groupNext" type="button"
-                      aria-label="Next heat" title="Next heat (↓)">&#9660;</button>
-            </span>
-          </div>
-        </div>
+    <fieldset class="kx-sd-group">
+      <legend>Graphic</legend>
+      <label class="kx-sd-option"><input type="radio" name="graphic" value="startlist" checked> Start list</label>
+      <label class="kx-sd-option"><input type="radio" name="graphic" value="heat"> Heat result</label>
+      <label class="kx-sd-option"><input type="radio" name="graphic" value="final"> Final Result</label>
+    </fieldset>
+
+    <div class="kx-sd-heats" id="heatPicker">
+      <div role="group" aria-labelledby="lblPhase">
+        <span class="kx-sd-lbl" id="lblPhase">Phase</span>
+        <div class="kx-sd-chips" id="phases"></div>
       </div>
-      <div id="pickerNote"></div>
+      <div role="group" aria-labelledby="lblHeat" id="heatRow">
+        <span class="kx-sd-lbl" id="lblHeat">Heat</span>
+        <div class="kx-sd-chips" id="heats"></div>
+      </div>
     </div>
-    <div class="kx-sd-foot">
-      <button type="button" class="primary kx-big" id="resSetLive">Show on Results stream</button>
-      <a href="/stream-results.html" target="_blank" rel="noopener">Preview ↗</a>
+
+    <button type="button" class="primary" id="toggle" disabled>Show on stream</button>
+    <div class="note err" id="sdNote" role="alert"></div>
+
+    <div class="kx-sd-link">
+      <label for="link">Link for the streaming software</label>
+      <input id="link" type="text" readonly>
+      <button type="button" id="copy"><span id="copyLabel" aria-live="polite">Copy link</span></button>
+      <p class="hint">Browser source size: 1920 × 1080</p>
     </div>
-  </section>
+  </aside>
+
+  <main class="kx-sd-main">
+    <div class="kx-sd-head">
+      <div>
+        <h1>Preview</h1>
+        <p id="selLabel">—</p>
+      </div>
+      <div class="kx-onair" id="onair" role="status">
+        <span class="kx-onair-badge" id="onairBadge">Hidden</span>
+        <span id="onairLabel">No graphic on the stream</span>
+        <button type="button" id="hideOther" hidden>Hide</button>
+      </div>
+    </div>
+    <!-- The overlay page itself, so the preview is always what the stream
+         will show. The selection is posted to it; it never goes on air. -->
+    <div class="kx-sd-stage" id="stage">
+      <iframe id="preview" src="/stream.html?preview=1" title="Preview of the stream graphic" tabindex="-1"></iframe>
+      <div class="kx-sd-empty" id="empty" hidden><p id="emptyText"></p></div>
+    </div>
+    <p class="hint">The checkerboard is transparent on the stream.</p>
+  </main>
 </div>
-
-<details class="kx-sd-sources" id="sources">
-  <summary>Browser sources for the streaming software</summary>
-  <p class="hint">Add each address as a browser source in the streaming
-  software (e.g. OBS Studio). If this computer's IP address changes, update
-  the addresses there.</p>
-  <div class="kx-sd-addr">
-    <div>
-      <label for="slUrl">Start list graphics</label>
-      <div class="kx-copy-row"><input id="slUrl" type="text" readonly>
-        <button type="button" data-copy="slUrl">Copy</button></div>
-    </div>
-    <div>
-      <label for="resUrl">Results graphics</label>
-      <div class="kx-copy-row"><input id="resUrl" type="text" readonly>
-        <button type="button" data-copy="resUrl">Copy</button></div>
-    </div>
-  </div>
-  <div id="copyNote" role="status"></div>
-</details>
-
-<div class="note err" id="sdNote"></div>
-</main>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -149,7 +98,7 @@ async function j(m, url, body) {
   try {
     r = await fetch(url, { method: m, headers: { 'Content-Type': 'application/json' },
                            body: body ? JSON.stringify(body) : undefined });
-  } catch (e) { setConn(false); throw e; }
+  } catch (e) { setConn(false); throw new Error('No connection to KX-Results.'); }
   setConn(true);
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || r.statusText);
@@ -158,204 +107,191 @@ async function j(m, url, body) {
 const fail = err => { $('sdNote').textContent = err.message; };
 addEventListener('offline', () => setConn(false));
 
-// ---- browser source addresses ------------------------------------------
-// Typed into the streaming software, often on another computer, so a
-// localhost address is swapped for this computer's network address.
+// ---- link for the streaming software -----------------------------------
+// Often used on another computer, so a localhost address is swapped for this
+// computer's network address.
 const isLocal = h => h === 'localhost' || h === '::1' || h === '[::1]' || /^127\./.test(h);
-function setSourceUrls(host) {
-  const mk = p => { const u = new URL(p, location.href); if (host) u.host = host; return u.toString(); };
-  $('slUrl').value = mk('/stream-startlist.html');
-  $('resUrl').value = mk('/stream-results.html');
-}
-setSourceUrls(null);
+$('link').value = new URL('/stream.html', location.href).toString();
 if (isLocal(location.hostname)) {
   j('GET', '/api/server-address').then(s => {
-    if (s.addresses && s.addresses[0]) setSourceUrls(`${s.addresses[0]}:${s.port || location.port}`);
+    if (s.addresses && s.addresses[0])
+      $('link').value = `http://${s.addresses[0]}:${s.port || location.port}/stream.html`;
   }).catch(() => {});
 }
-document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
-  const input = $(b.dataset.copy);
-  try { await navigator.clipboard.writeText(input.value); }
-  catch { input.select(); document.execCommand && document.execCommand('copy'); }
-  $('copyNote').textContent = 'Copied.';
-  setTimeout(() => $('copyNote').textContent = '', 1500);
-});
-// Open the addresses section the first time on a computer, folded after.
-try {
-  if (!localStorage.getItem('kx-sd-seen')) { $('sources').open = true; localStorage.setItem('kx-sd-seen', '1'); }
-} catch { $('sources').open = true; }
-
-// ---- events of the active competition ----------------------------------
-let activeCompId = null;
-let eventsCache = [];
-const evLabel = e => `${e.event_code} — ${e.event_name}`;
-const evById = id => eventsCache.find(e => e.event_id === id);
-
-async function loadState() {
-  const st = await j('GET', '/api/app-state');
-  activeCompId = st.active_competition_id || null;
-  $('navCompName').textContent = st.competition_name || 'No active competition';
-  eventsCache = activeCompId ? await j('GET', `/api/events?competition_id=${activeCompId}`) : [];
-  const opts = eventsCache.length
-    ? eventsCache.map(e => `<option value="${e.event_id}">${esc(evLabel(e))}</option>`).join('')
-    : '<option value="">(no events in the active competition)</option>';
-  for (const id of ['bothEvent', 'slEvent', 'resEvent']) {
-    const keep = $(id).value;                 // stay on the event being worked on
-    $(id).innerHTML = opts;
-    if (evById(keep)) $(id).value = keep;
-  }
-  applySame();
-  await loadPhaseOptions();
-  await Promise.all([refreshSL(), refreshRes()]);
-}
-
-// ---- Same event for both -----------------------------------------------
-const same = () => $('sameEvent').checked;
-try { $('sameEvent').checked = localStorage.getItem('kx-sd-same') === '1'; } catch { /* private mode */ }
-function applySame() {
-  const on = same();
-  $('bothWrap').hidden = !on;
-  $('sameHint').textContent = on
-    ? 'Both graphics use this event. Turn off to pick a different event for each.'
-    : 'Turn on to use one event for both graphics.';
-  if (on) { $('slEvent').value = $('bothEvent').value; $('resEvent').value = $('bothEvent').value; }
-  for (const k of ['sl', 'res']) {
-    $(k + 'Event').hidden = on;
-    $(k + 'Shared').hidden = !on;
-    const ev = evById($(k + 'Event').value);
-    $(k + 'Shared').innerHTML = ev
-      ? `${esc(evLabel(ev))} <span class="kx-muted">· same for both</span>` : '—';
-    // the label points at the select only while it is shown
-    if (on) $(k + 'EventLabel').removeAttribute('for'); else $(k + 'EventLabel').setAttribute('for', k + 'Event');
-  }
-}
-$('sameEvent').onchange = () => {
-  // Switching on takes the Start list's event as the shared one.
-  if (same()) $('bothEvent').value = $('slEvent').value;
-  try { localStorage.setItem('kx-sd-same', same() ? '1' : '0'); } catch { /* private mode */ }
-  applySame();
-  loadPhaseOptions().catch(fail);
+$('link').onfocus = () => $('link').select();
+let copyTimer = null;
+$('copy').onclick = async () => {
+  let ok = true;
+  // navigator.clipboard only exists on https and localhost, not on a LAN address
+  try { await navigator.clipboard.writeText($('link').value); }
+  catch { $('link').focus(); $('link').select(); ok = document.execCommand('copy'); }
+  $('copyLabel').textContent = ok ? 'Copied' : 'Press Ctrl+C to copy';
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => $('copyLabel').textContent = 'Copy link', 2000);
 };
-$('bothEvent').onchange = () => { applySame(); loadPhaseOptions().catch(fail); };
-$('resEvent').onchange = () => loadPhaseOptions().catch(fail);
 
-// ---- Start list graphics -----------------------------------------------
-$('slSetLive').onclick = async () => {
-  if (!$('slEvent').value) return;           // no events yet
-  try {
-    await j('PATCH', '/api/stream-state', { stream_key: 'startlist', event_id: $('slEvent').value });
-    await refreshSL();
-  } catch (e) { fail(e); }
-};
-function showLive(el, html) {
-  el.classList.toggle('on', !!html);
-  el.innerHTML = html ? `<span class="kx-onair-badge">LIVE</span><span>${html}</span>` : 'Not on air';
-}
-async function refreshSL() {
-  const s = await j('GET', '/api/stream-state?key=startlist');
-  if (!s.event_id) return showLive($('slLive'), '');
-  const ev = evById(s.event_id);
-  showLive($('slLive'), ev ? esc(evLabel(ev)) : 'An event of another competition');
-}
-
-// ---- Results graphics --------------------------------------------------
-const modeValue = () => document.querySelector('input[name=mode]:checked').value;
-document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
-  $('heatPicker').hidden = modeValue() !== 'heat';
-  updateSetLiveEnabled();
-});
-let phaseRows = [], phaseList = [], groupList = [];
-let curPhase = null, curGroup = null;
-let stickyPhase = null;   // last phase chosen, kept across events without heats
-async function loadPhaseOptions() {
-  if (!$('resEvent').value) { phaseRows = []; phaseList = []; curPhase = null; updateGroups(); return; }
-  phaseRows = await j('GET', `/api/phases?event_id=${$('resEvent').value}`);
-  phaseList = [...new Set(phaseRows.map(p => p.phase))].filter(p => p !== 'RESULT');
-  curPhase = phaseList.includes(stickyPhase) ? stickyPhase : (phaseList[0] ?? null);
-  if (curPhase) stickyPhase = curPhase;
-  updateGroups();
-}
-function updateGroups() {
-  const prev = curGroup;
-  groupList = phaseRows.filter(p => p.phase === curPhase).map(p => p.group_no);
-  curGroup = groupList.includes(prev) ? prev : (groupList[0] ?? null);
-  renderNav();
-}
-function renderNav() {
-  const p = phaseList.indexOf(curPhase);
-  $('phaseVal').innerHTML = curPhase ? `<b>${esc(curPhase)}</b><small>${p + 1} of ${phaseList.length}</small>`
-                                     : '<b>—</b><small>&nbsp;</small>';
-  $('phasePrev').disabled = p <= 0;
-  $('phaseNext').disabled = p < 0 || p >= phaseList.length - 1;
-  const g = groupList.indexOf(curGroup);
-  $('groupVal').innerHTML = curGroup != null ? `<b>${curGroup}</b><small>${g + 1} of ${groupList.length}</small>`
-                                             : '<b>—</b><small>&nbsp;</small>';
-  $('groupPrev').disabled = g <= 0;
-  $('groupNext').disabled = g < 0 || g >= groupList.length - 1;
-  $('pickerNote').textContent = curPhase ? '' : 'This event has no heats yet — nothing to show on the stream yet.';
-  updateSetLiveEnabled();
-}
-// A heat can only go on air once it exists; a null phase would blank the
-// overlay mid-broadcast.
-function updateSetLiveEnabled() { $('resSetLive').disabled = modeValue() === 'heat' && !curPhase; }
-function stepPhase(d) {
-  const i = phaseList.indexOf(curPhase) + d;
-  if (i < 0 || i >= phaseList.length) return;
-  curPhase = stickyPhase = phaseList[i];
-  updateGroups();
-}
-function stepGroup(d) {
-  const i = groupList.indexOf(curGroup) + d;
-  if (i < 0 || i >= groupList.length) return;
-  curGroup = groupList[i];
-  renderNav();
-}
-$('phasePrev').onclick = () => stepPhase(-1);
-$('phaseNext').onclick = () => stepPhase(+1);
-$('groupPrev').onclick = () => stepGroup(-1);
-$('groupNext').onclick = () => stepGroup(+1);
-document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey || modeValue() !== 'heat') return;
-  const t = e.target;
-  if (t && (t.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName))) return;
-  const step = { ArrowLeft: () => stepPhase(-1), ArrowRight: () => stepPhase(+1),
-                 ArrowUp: () => stepGroup(-1), ArrowDown: () => stepGroup(+1) }[e.key];
-  if (!step) return;
-  e.preventDefault();
-  step();
-});
-$('resSetLive').onclick = async () => {
-  if (!$('resEvent').value) return;
-  const mode = modeValue();
-  if (mode === 'heat' && !curPhase) return;
-  try {
-    await j('PATCH', '/api/stream-state', {
-      stream_key: 'results', event_id: $('resEvent').value, mode,
-      phase: mode === 'heat' ? curPhase : null,
-      group_no: mode === 'heat' ? curGroup : null,
-    });
-    await refreshRes();
-  } catch (e) { fail(e); }
-};
+// ---- state ----------------------------------------------------------------
 const PHASE_NAMES = { TT: 'Time Trial', Q: 'Qualification', RQ: 'Repechage', QF: 'Quarter-final',
                       SF: 'Semi-final', F: 'Final' };
-async function refreshRes() {
-  const s = await j('GET', '/api/stream-state?key=results');
-  if (!s.event_id) return showLive($('resLive'), '');
-  const ev = evById(s.event_id);
-  const what = s.mode === 'heat'
-    ? `${esc(PHASE_NAMES[s.phase] || s.phase)} · Heat ${s.group_no}` : 'Official / Final Result';
-  showLive($('resLive'), `${ev ? esc(ev.event_code) : 'Another competition'} · ${what}`);
+const GRAPHIC_NAMES = { startlist: 'Start list', heat: 'Heat result', final: 'Final Result' };
+let events = [], phaseRows = [];
+let live = { event_id: null };
+let curPhase = null, curGroup = null, started = false;
+
+const graphic = () => document.querySelector('input[name=graphic]:checked').value;
+// What the controls point at, in the form the server stores it.
+function selection() {
+  const event_id = $('event').value;
+  if (!event_id) return null;
+  return graphic() === 'final' ? { event_id, graphic: 'final', phase: null, group_no: null }
+    : { event_id, graphic: graphic(), phase: curPhase, group_no: curGroup };
+}
+const sameGraphic = (a, b) => !!a && !!b && a.event_id === b.event_id && a.graphic === b.graphic
+  && (a.phase ?? null) === (b.phase ?? null) && (a.group_no ?? null) === (b.group_no ?? null);
+function label(s) {
+  const ev = events.find(e => e.event_id === s.event_id);
+  const parts = [ev ? ev.event_code : 'Another competition', GRAPHIC_NAMES[s.graphic]];
+  if (s.graphic !== 'final') {
+    parts.push(PHASE_NAMES[s.phase] || s.phase);
+    if (s.phase !== 'TT') parts.push(`Heat ${s.group_no}`);
+  }
+  return parts.join(' · ');
 }
 
-// ---- live updates --------------------------------------------------------
-(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
-  if (e.data === 'stream-state') Promise.all([refreshSL(), refreshRes()]).catch(fail);
-  if (e.data === 'app-state' || e.data === 'events') loadState().catch(fail);
-  if (e.data === 'results') loadPhaseOptions().catch(() => {});   // new heats after progression
-};
+const phaseList = () => [...new Set(phaseRows.map(p => p.phase))];
+const heatList = () => phaseRows.filter(p => p.phase === curPhase).map(p => p.group_no);
 
-loadState().catch(fail);
+async function loadPhases() {
+  const id = $('event').value;
+  let rows = id ? (await j('GET', `/api/phases?event_id=${id}`)).filter(p => p.phase !== 'RESULT') : [];
+  if (id !== $('event').value) return;         // another event chosen meanwhile
+  // Before the Time Trial start list exists, the overlay can show the roster.
+  if (id && !rows.some(p => p.phase === 'TT')) rows = [{ phase: 'TT', group_no: 1 }, ...rows];
+  phaseRows = rows;
+  pick(curPhase, curGroup);
+}
+// Keep the wanted phase and heat if this event has them, else the first.
+function pick(phase, group) {
+  const phases = phaseList();
+  curPhase = phases.includes(phase) ? phase : (phases[0] ?? null);
+  const heats = heatList();
+  curGroup = heats.includes(group) ? group : (heats[0] ?? null);
+  render();
+}
+
+// Buttons are only rebuilt when the list changes, so keyboard focus stays put.
+function chips(box, values, current, onPick, title) {
+  if (box.dataset.list !== values.join()) {
+    box.dataset.list = values.join();
+    box.innerHTML = values.map(v =>
+      `<button type="button" data-v="${esc(v)}"${title ? ` title="${esc(title(v))}"` : ''}>${esc(v)}</button>`).join('');
+  }
+  [...box.children].forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(values[i] === current));
+    b.onclick = () => onPick(values[i]);
+  });
+}
+
+function render() {
+  const sel = selection(), isLive = sameGraphic(sel, live), onAir = !!live.event_id;
+  $('heatPicker').hidden = graphic() === 'final' || !sel;
+  chips($('phases'), phaseList(), curPhase, p => pick(p, null), p => PHASE_NAMES[p] || p);
+  chips($('heats'), heatList(), curGroup, g => pick(curPhase, g));
+  $('heatRow').hidden = curPhase === 'TT';
+
+  $('toggle').disabled = !sel;
+  $('toggle').textContent = isLive ? 'Hide from stream' : 'Show on stream';
+  $('toggle').classList.toggle('primary', !isLive);
+
+  $('selLabel').textContent = sel ? label(sel) + (isLive ? ', on the stream now' : ', not on the stream')
+                                  : 'No events in the active competition';
+  $('stage').classList.toggle('on', isLive);
+  $('onair').classList.toggle('on', onAir);
+  $('onairBadge').textContent = onAir ? 'On stream' : 'Hidden';
+  $('onairLabel').textContent = onAir ? label(live) : 'No graphic on the stream';
+  $('hideOther').hidden = !onAir || isLive;    // otherwise the big button hides it
+  sendPreview();
+}
+
+// ---- preview ----------------------------------------------------------------
+let previewReady = false, sentPreview = null;
+function sendPreview() {
+  const s = selection(), key = JSON.stringify(s);
+  if (!previewReady || key === sentPreview) return;
+  sentPreview = key;
+  $('empty').hidden = true;
+  $('preview').contentWindow.postMessage({ kxPreview: s }, location.origin);
+}
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== $('preview').contentWindow || !e.data || !e.data.kxStream) return;
+  const m = e.data.kxStream;
+  if (m.ready) { previewReady = true; sentPreview = null; sendPreview(); }
+  if ('empty' in m) {
+    $('empty').hidden = !m.empty || !selection();
+    $('emptyText').textContent = graphic() === 'final'
+      ? 'No Final Result yet. The stream stays empty until the Chief of Scoring compiles it.'
+      : 'No athletes here yet. The stream stays empty until there are some.';
+  }
+});
+
+// ---- show / hide --------------------------------------------------------------
+async function setLive(s) {
+  $('sdNote').textContent = '';
+  try {
+    await j('PATCH', '/api/stream-state', s || { event_id: null });
+    await loadLive();
+  } catch (e) { fail(e); }
+}
+async function loadLive() { live = await j('GET', '/api/stream-state'); render(); }
+$('toggle').onclick = () => { const s = selection(); if (s) setLive(sameGraphic(s, live) ? null : s); };
+$('hideOther').onclick = () => setLive(null);
+
+// ---- controls -------------------------------------------------------------------
+$('event').onchange = () => loadPhases().catch(fail);
+document.querySelectorAll('input[name=graphic]').forEach(r => r.onchange = render);
+// Arrow keys: left/right through the phases, up/down through the heats.
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || graphic() === 'final') return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const p = phaseList()[phaseList().indexOf(curPhase) + d];
+    if (p) pick(p, null);
+  } else {
+    const g = heatList()[heatList().indexOf(curGroup) + d];
+    if (g != null) pick(curPhase, g);
+  }
+});
+
+// ---- loading and live updates -----------------------------------------------------
+async function loadAll() {
+  const [st, now] = await Promise.all([j('GET', '/api/app-state'), j('GET', '/api/stream-state')]);
+  live = now;
+  $('navCompName').textContent = st.competition_name || 'No active competition';
+  events = st.active_competition_id
+    ? await j('GET', `/api/events?competition_id=${st.active_competition_id}`) : [];
+  const keep = $('event').value;
+  $('event').innerHTML = events.length
+    ? events.map(e => `<option value="${esc(e.event_id)}">${esc(e.event_code)} — ${esc(e.event_name)}</option>`).join('')
+    : '<option value="">(no events in the active competition)</option>';
+  if (events.some(e => e.event_id === keep)) $('event').value = keep;
+  // First time: start from what is on the stream now.
+  if (!started && events.some(e => e.event_id === live.event_id)) {
+    $('event').value = live.event_id;
+    document.querySelector(`input[name=graphic][value=${live.graphic}]`).checked = true;
+    curPhase = live.phase; curGroup = live.group_no;
+  }
+  started = true;
+  await loadPhases();
+}
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
+  if (e.data === 'stream-state') loadLive().catch(fail);
+  if (['app-state', 'events', 'competitions'].includes(e.data)) loadAll().catch(fail);
+  if (e.data === 'results') loadPhases().catch(() => {});   // new heats after progression
+};
+loadAll().catch(fail);
 </script>
 </body>
 </html>

@@ -58,67 +58,45 @@ do **not** progress — their target slot is left empty for manual editing.
 * **Audit trail.** Penalties are never deleted, only revoked
   (`revoked_at`/`revoked_by`) — protests can always be reconstructed.
 
-- **`/stream-startlist.html`** and **`/stream-results.html`** — pure OBS
-  Browser Source overlays, no selection UI, permanently fixed URLs (see
-  "Streaming pages" below).
-- **`/stream-startlist-control.html`** and **`/stream-results-control.html`**
-  — the operator-facing remote controls for the two overlays above.
+- **`/stream.html`** — the overlay for the streaming software (a browser
+  source), no selection UI, one fixed URL (see "Streaming pages" below).
+- **`/stream-director.html`** — the streaming director's page, which chooses
+  what the overlay shows.
 
 ## Streaming pages
 
-**Each overlay has exactly one URL, set into OBS once and never touched
-again.** What it displays is controlled remotely from a separate control
-page instead of being encoded in the URL — a big competition can have
-dozens of heats over a day, and needing a different Browser Source URL for
-each one isn't operable in practice. This is architecturally the same
-"notify + fetch" pattern used everywhere else in the app, just applied one
-level up: a small piece of server state (`stream_state` in schema.sql, one
-row per stream) records what each overlay currently shows; the control
-page writes to it (`PATCH /api/stream-state`), the overlay reads it and
-refreshes live over SSE. Verified directly: the overlay's HTML is
-byte-identical regardless of what query string it's loaded with, and every
-change of what's on screen happens through a PATCH call, never a URL
-change.
+**There is one overlay with one URL, added to the streaming software once and
+never touched again.** What it displays is chosen on the director's page
+instead of being encoded in the URL — a big competition can have dozens of
+heats over a day, and a different browser source for each one isn't operable in
+practice. It is the same "notify + fetch" pattern used everywhere else in the
+app: one row of server state (`stream_state` in schema.sql) records the graphic
+on the stream, the director's page writes it (`PATCH /api/stream-state`), and
+the overlay reads it and refreshes live over SSE.
 
-- **`stream-startlist.html`** (overlay) / **`stream-startlist-control.html`**
-  (control): the control page picks a competition + event and clicks
-  "Show this" — no phase/heat picker needed. Which of two things it shows
-  is decided by `decideMode()` in the page (unit-tested):
-  - **No active heat yet, and the event hasn't progressed past TT** → the
-    TT start list (bib, name, club-or-country — see below),
-    paginated/rotating if long. Prefers the real persisted TT order, falls
-    back to the raw uploaded roster if the Chief hasn't clicked "Create
-    Time Trial start list" yet. **Deliberately does not require Live
-    Tracking to be on** — that toggle exists to control what Gate Judges
-    see, and requiring it just to publish a start list made this overlay
-    look permanently blank to a streaming operator working well before
-    the Chief starts judging (a real bug, found and fixed: see "Known
-    issues fixed").
-  - **Active heat is TT itself** → same start list.
-  - **Active heat is a later phase** → a lower-third bar with that heat's
-    bib + name (never paginated — heats are small).
-  - **No active heat, but the event has already progressed past TT** →
-    nothing rendered, rather than reverting to a stale pre-competition
-    start list once Live Tracking is toggled off mid-competition.
-  - **No event selected on the control page, or zero athletes uploaded**
-    → nothing rendered.
-
-- **`stream-results.html`** (overlay) / **`stream-results-control.html`**
-  (control): the control page picks a competition + event, then either
-  "Official/Final Result" or "a specific heat's result" (with phase + heat
-  dropdowns). Heat mode is deliberately independent of the Chief's
-  active-heat pointer — the operator's selection stays on screen even
-  after the Chief moves on to judging a different heat, live-updating if
-  that heat's data is edited later (verified: corrected a rank in an
-  already-displayed, already-passed heat and confirmed the overlay's data
-  updates without the operator touching anything). Columns are rank, name,
-  club-or-country — no bib, matching the spec's stated results table
-  exactly (unlike the Start List's bib/name/club-or-country). Official
-  mode shows nothing until the Chief has actually clicked "Compile
-  Official Result" — an overlay shouldn't show a stale or empty "final
-  result" before the event has actually finished. The Time Trial phase
-  displays as "Time Trial" (not "TT"), and without a "— Heat N" suffix
-  (unlike QF/SF/F, it's one continuous field, not multiple heats).
+- **`stream-director.html`** (control): choose the event, the graphic (Start
+  list, Heat result or Final Result) and, for the first two, the phase and heat.
+  Choosing only changes the preview. **Show on stream** puts the previewed
+  graphic on the stream, replacing the one there; the same button then reads
+  **Hide from stream**. When another graphic than the previewed one is on the
+  stream, a Hide button next to its name takes it off. The preview is
+  `stream.html?preview=1` in a frame, so it is always what the stream will show;
+  in that mode the page draws the director's selection and never the live state.
+- **`stream.html`** (overlay): 1920×1080, scaled to its window, transparent,
+  and empty when there is nothing to show. One graphic at a time:
+  - **Start list, Time Trial** → bib, name, club-or-country (see below),
+    rotating if longer than 10. Falls back to the uploaded roster if the Chief
+    hasn't clicked "Create Time Trial start list" yet.
+  - **Start list, any other heat** → a lower-third bar with bib + name, in slot
+    order also after the heat has been ranked.
+  - **Heat result** → rank, name, club-or-country, time-or-fault. Live-updates
+    if the heat is edited later.
+  - **Final Result** → rank, name, club-or-country. Empty until the Chief has
+    clicked "Compile Official Result".
+  - The Time Trial displays as "Time Trial" (not "TT") and without a "— Heat N"
+    suffix: it's one continuous field, not multiple heats.
+  - The director chooses the heat. The overlay does not follow the Chief's
+    active heat or need Live Tracking.
 
   **Heat Result mode** (not Official Result — see below) adds a fourth
   column: the athlete's time, *or* their fault/status instead of the time
@@ -207,7 +185,7 @@ list" vs. "print results" button:
   overlay.
 - **Ranked** → Results (Rank, Bib, Name, Club/Country, Time-or-fault) —
   reuses the exact same `timeOrFault()` priority logic as
-  `stream-results.html` (status > RAL > FLT > time; a time is never shown
+  `stream.html` (status > RAL > FLT > time; a time is never shown
   next to an unseen fault), verified to match it in the test suite.
 - **Official Result** (`phase=RESULT`) → same table, no Time column —
   `compileOfficialResult` doesn't carry `time_ms` or penalty data onto
@@ -486,7 +464,7 @@ guard never retroactively blocks existing data.
 - **Favicon** on all nine pages (`public/favicon.svg`).
 
 - **Other pages slow to load while a streaming overlay tab is open**:
-  `stream-startlist.html`/`stream-results.html` only know an `event_id`
+  the overlay pages (now the single `stream.html`) only knew an `event_id`
   (from `stream_state`), and were finding its competition by fetching
   *every* competition, then *every* event in each, until a match turned
   up — 1+N requests, refired on every 8s poll **and** every global
@@ -544,8 +522,8 @@ guard never retroactively blocks existing data.
   later heat is genuinely active. The one thing preserved from the old
   behavior: once the event *has* progressed past TT, toggling tracking
   off correctly goes blank rather than reverting to a stale
-  pre-competition list. See `decideMode()` in `stream-startlist.html`,
-  unit-tested for all four states.
+  pre-competition list. (Superseded: the streaming director now chooses the
+  heat, so the overlay no longer reads the tracking pointer at all.)
 
 - **Progression guard**: applying progression from a phase whose heats
   exist but haven't been ranked yet now fails with a clear message instead

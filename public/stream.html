@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KX-Results — Stream</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden; }
+
+  /* Browser source overlay for the streaming software. One fixed URL, no
+     selection UI: what it shows is chosen on stream-director.html and kept in
+     server-side stream_state (see schema.sql). Transparent, and draws nothing
+     when there is nothing to show, so it never covers the video.
+     Drawn at 1920x1080 and scaled to the window it is in — which is how the
+     director's preview can be this same page in a smaller frame. */
+  #canvas {
+    position: relative; width: 1920px; height: 1080px; transform-origin: 0 0;
+    font-family: 'Segoe UI', system-ui, sans-serif; color: white; overflow: hidden;
+  }
+  .panel {
+    position: absolute; top: 60px; left: 60px; width: 680px;
+    background: rgba(12, 26, 41, 0.88); border-radius: 10px;
+    border-left: 6px solid #ffb703; padding: 28px 32px;
+  }
+  .panel.startlist { width: 620px; }
+  .panel .title { font-size: 22px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: #ffb703; margin-bottom: 4px; }
+  .panel .subtitle { font-size: 16px; color: #cdd9e3; margin-bottom: 18px; }
+  .panel table { width: 100%; border-collapse: collapse; }
+  .panel td { padding: 7px 4px; font-size: 21px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .panel td.lead { font-weight: 700; color: #ffb703; width: 60px; }
+  .panel td.name { font-weight: 600; }
+  .panel td.aff { text-align: right; color: #cdd9e3; font-size: 17px; }
+  .panel td.timing { text-align: right; color: #cdd9e3; font-size: 17px; width: 130px; }
+  .panel td.timing.fault { color: #ffb703; font-weight: 700; }
+
+  .lower-third { position: absolute; left: 0; bottom: 90px; width: 100%;
+    display: flex; justify-content: center; gap: 4px; }
+  .lower-third .slot {
+    background: rgba(12, 26, 41, 0.88); border-top: 4px solid #ffb703;
+    padding: 14px 26px; min-width: 260px; text-align: center;
+  }
+  .lower-third .bib { font-size: 18px; font-weight: 700; color: #ffb703; }
+  .lower-third .name { font-size: 24px; font-weight: 700; margin-top: 2px; }
+  .lower-third .heading {
+    position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%);
+    background: #ffb703; color: #0c1a29; font-weight: 700; letter-spacing: 1px;
+    padding: 6px 20px; text-transform: uppercase; font-size: 15px; white-space: nowrap;
+  }
+</style>
+<!-- One shared live-update connection for all tabs (see kx-events.js). -->
+<script src="/kx-events.js"></script>
+</head>
+<body>
+<div id="canvas"></div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const get = url => fetch(url).then(async r => {
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+});
+
+function fit() {
+  canvas.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
+}
+addEventListener('resize', fit);
+fit();
+
+// ---- club/country display rule (per competition type) -----------------
+// INTERNATIONAL -> country. DOMESTIC -> club. MIXED -> club if the
+// athlete's country matches the competition's own country, else country
+// (i.e. show country specifically to distinguish the visiting athletes).
+function affiliation(athlete, competition) {
+  const sameCountry = athlete.country && competition.country
+    && athlete.country === competition.country;
+  switch (competition.type) {
+    case 'INTERNATIONAL': return athlete.country ?? '';
+    case 'DOMESTIC': return athlete.club ?? '';
+    case 'MIXED': return sameCountry ? (athlete.club ?? '') : (athlete.country ?? '');
+    default: return athlete.club ?? athlete.country ?? '';
+  }
+}
+
+// Same time convention as the Phase page (index.html): m:ss.hh
+const fmtTime = ms => ms == null ? '' :
+  `${Math.floor(ms/60000)}:${String(Math.floor(ms%60000/1000)).padStart(2,'0')}.${String(Math.floor(ms%1000/10)).padStart(2,'0')}`;
+
+// What to show in the time/fault column: a status (DNS/DNF/DSQ) takes
+// priority, then RAL, then FLT (matching the category order used to RANK the
+// row — see lib/ranking.js). The raw time is shown ONLY when none of those
+// apply, since a time next to an unseen fault would be misleading on a public
+// graphic.
+function timeOrFault(r) {
+  if (r.status === 'DNS' || r.status === 'DNF' || r.status === 'DSQ') {
+    return { text: r.status, fault: true };
+  }
+  const gates = n => [1,2,3,4,5,6,7,8].filter(g => r['gate' + g] === n);
+  const ral = gates('RAL'), flt = gates('FLT');
+  if (ral.length) return { text: `RAL @ G${ral.join(',')}`, fault: true };
+  if (flt.length) return { text: `FLT @ G${flt.join(',')}`, fault: true };
+  return { text: fmtTime(r.time_ms), fault: false };
+}
+
+// ---- what each graphic is made of ---------------------------------------
+// Start list order is the slot order. /api/phase returns ranked rows in rank
+// order, so without this a heat's start list would turn into its result.
+const bySlot = rows => [...rows].sort((a, b) => a.slot_no - b.slot_no);
+// The Time Trial is one continuous field, so it has no "Heat N".
+const heatTitle = s => s.phase === 'TT' ? 'Time Trial' : `${s.phase} — Heat ${s.group_no}`;
+
+// Returns { layout, title, rows } — rows empty = draw nothing.
+async function load(s) {
+  const ev = `event_id=${encodeURIComponent(s.event_id)}`;
+  const heat = `/api/phase?${ev}&phase=${encodeURIComponent(s.phase)}&group_no=${s.group_no}`;
+  if (s.graphic === 'final') {
+    // Compiled on demand by the Chief ("Compile Official Result"); until then
+    // there is nothing to show.
+    return { layout: 'final', title: 'Final Result',
+             rows: await get(`/api/phase?${ev}&phase=RESULT&group_no=1`) };
+  }
+  if (s.graphic === 'heat') return { layout: 'heat', title: heatTitle(s), rows: await get(heat) };
+  let rows = bySlot(await get(heat));
+  if (s.phase !== 'TT') return { layout: 'lower-third', title: heatTitle(s), rows };
+  // Before "Create Time Trial start list" is clicked, use the uploaded roster.
+  if (!rows.length) rows = await get(`/api/athletes?${ev}`);
+  return { layout: 'startlist', title: 'Start List — Time Trial', rows };
+}
+
+function html(g, info, page) {
+  const name = r => `${esc(r.first_name)} ${esc(r.last_name)}`;
+  if (g.layout === 'lower-third') {
+    return `<div class="lower-third"><div class="heading">${esc(g.title)}</div>${page.map(r =>
+      `<div class="slot"><div class="bib">${esc(r.bib)}</div><div class="name">${name(r)}</div></div>`).join('')}</div>`;
+  }
+  const comp = { type: info.competition_type, country: info.competition_country };
+  return `<div class="panel ${g.layout}">
+    <div class="title">${esc(g.title)}</div>
+    <div class="subtitle">${esc(info.event_name)}</div>
+    <table>${page.map(r => {
+      // Final Result rows carry no time or penalty data (see
+      // compileOfficialResult in lib/progression.js): no timing column.
+      const t = g.layout === 'heat' ? timeOrFault(r) : null;
+      return `<tr>
+        <td class="lead">${esc(g.layout === 'startlist' ? r.bib : r.rank)}</td>
+        <td class="name">${name(r)}</td>
+        <td class="aff">${esc(affiliation(r, comp))}</td>
+        ${t ? `<td class="timing${t.fault ? ' fault' : ''}">${esc(t.text)}</td>` : ''}
+      </tr>`;
+    }).join('')}</table></div>`;
+}
+
+// ---- drawing, with long tables rotating (max 10 rows, 15 s a page) --------
+// The timer runs independently of refreshes, which come more often than every
+// 15 s; the page index only restarts when a different graphic is shown.
+let current = null, page = 0, currentKey = null;
+function draw() {
+  if (!current) { canvas.innerHTML = ''; return; }
+  const { g, info } = current;
+  if (g.layout === 'lower-third') { canvas.innerHTML = html(g, info, g.rows); return; }
+  if (page * 10 >= g.rows.length) page = 0;
+  canvas.innerHTML = html(g, info, g.rows.slice(page * 10, page * 10 + 10));
+}
+setInterval(() => {
+  if (!current || current.g.layout === 'lower-third' || current.g.rows.length <= 10) return;
+  page++;
+  draw();
+}, 15000);
+
+// ---- live or preview -------------------------------------------------------
+// /stream.html            shows what is on the stream (stream_state)
+// /stream.html?preview=1  is framed by stream-director.html, which posts the
+//                         selection; it never reads or changes the stream
+const isPreview = new URLSearchParams(location.search).has('preview');
+let previewState = null;
+const tellDirector = msg => { if (isPreview) parent.postMessage({ kxStream: msg }, location.origin); };
+
+let ticket = 0;       // a slow answer must not overwrite a newer choice
+async function refresh() {
+  const mine = ++ticket;
+  try {
+    const s = isPreview ? previewState : await get('/api/stream-state');
+    let next = null;
+    if (s && s.event_id) {
+      const [info, g] = await Promise.all([
+        get(`/api/stream-info?event_id=${encodeURIComponent(s.event_id)}`), load(s)]);
+      if (g.rows.length) next = { g, info };
+    }
+    if (mine !== ticket) return;
+    const key = s && JSON.stringify([s.event_id, s.graphic, s.phase, s.group_no]);
+    if (key !== currentKey) { page = 0; currentKey = key; }
+    current = next;
+    draw();
+    tellDirector({ empty: !next });
+  } catch { /* server unreachable: keep the picture and try again on the next poll */ }
+}
+
+if (isPreview) {
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== parent || !e.data || !('kxPreview' in e.data)) return;
+    previewState = e.data.kxPreview;
+    refresh();
+  });
+  tellDirector({ ready: true });
+}
+(window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
+  if (['stream-state', 'events', 'results', 'athletes', 'competitions'].includes(e.data)) refresh();
+};
+refresh();
+setInterval(refresh, 8000);
+</script>
+</body>
+</html>
