@@ -95,7 +95,13 @@ the overlay reads it and refreshes live over SSE.
     clicked "Compile Official Result".
   - The Time Trial displays as "Time Trial" (not "TT") and the final as
     "Final" (not "F"). The Time Trial has no "— Heat N" suffix: it's one
-    continuous field, not multiple heats.
+    continuous field, not multiple heats. A final with only one heat shows
+    just "Final"; with a B-final the heat number is shown.
+  - **Fade in and out** (a checkbox on the director's page, off by default)
+    fades a graphic when it is shown, hidden or replaced: 0.4 s out, 0.4 s in.
+    New results for the graphic on the stream and page changes of a long table
+    are drawn directly, and so is the preview. The setting is `fade` in
+    `stream_state`, so it survives a restart.
   - The director chooses the heat. The overlay does not follow the Chief's
     active heat or need Live Tracking.
 

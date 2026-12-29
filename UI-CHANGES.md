@@ -29,7 +29,7 @@
 
 `public/stream-director.html` controls one overlay, `public/stream.html`, which shows one graphic at a time.
 - **Standalone:** like the Gate Judge screen, it has no menu and no PIN, so it can run on a separate computer or tablet. It works on the active competition.
-- **Left side:** event, graphic (Start list, Heat result or Final Result), phase and heat, Show on stream / Hide from stream, and the link for the streaming software with a Copy button. If the page was opened through localhost, the link uses this computer's network address.
+- **Left side:** event, graphic (Start list, Heat result or Final Result), phase and heat, Show on stream / Hide from stream, an optional fade, and the link for the streaming software with a Copy button. If the page was opened through localhost, the link uses this computer's network address.
 - **Right side:** a preview of the full 16:9 picture on a checkerboard, and what is on the stream now. The preview gets a green frame when it is the graphic on the stream.
 - **Choosing only changes the preview.** The stream changes when Show or Hide is pressed.
 - **The director chooses the start list's heat.** It no longer follows the heat the Chief of Scoring has open.

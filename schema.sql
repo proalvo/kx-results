@@ -356,7 +356,8 @@ CREATE TABLE stream_state (
     graphic    TEXT CHECK (graphic IN ('startlist', 'heat', 'final')),
     phase      TEXT,                                  -- not used by 'final'
     group_no   INTEGER,                               -- not used by 'final'
-    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    fade       INTEGER NOT NULL DEFAULT 0             -- 1 = fade graphics in and out
 );
 
 -- The session-wide "active competition" — one server instance is run by
