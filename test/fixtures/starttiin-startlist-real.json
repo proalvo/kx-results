@@ -1,0 +1,224 @@
+{
+    "raceId": "0ie1b0bif3fbb",
+    "count": 3,
+    "registrations": [
+        {
+            "date": "2026-12-01",
+            "distance": "KOSKICROSS",
+            "serie": "N K1",
+            "ageGroup": "yleinen",
+            "entries": [
+                {
+                    "teamName": "Oulun Seudun Melojat",
+                    "participants": [
+                        {
+                            "name": "Pirkko Mela",
+                            "club": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "date": "2026-12-01",
+            "distance": "KOSKICROSS",
+            "serie": "M K1",
+            "ageGroup": "yleinen",
+            "entries": [
+                {
+                    "teamName": "Kyrönjoen Koskihäjyt",
+                    "participants": [
+                        {
+                            "name": "Ossi Närhi",
+                            "club": ""
+                        }
+                    ]
+                },
+                {
+                    "teamName": "Tampereen Vihuri",
+                    "participants": [
+                        {
+                            "name": "Lasse Jänkä",
+                            "club": ""
+                        }
+                    ]
+                },
+                {
+                    "teamName": "Pieksämäen Kanoottiseura",
+                    "participants": [
+                        {
+                            "name": "Jari Holopainen",
+                            "club": ""
+                        }
+                    ]
+                },
+                {
+                    "teamName": "Kohina -koskimelonta",
+                    "participants": [
+                        {
+                            "name": "Paavo Nurminen",
+                            "club": ""
+                        }
+                    ]
+                },
+                {
+                    "teamName": "Tuus-Melojat",
+                    "participants": [
+                        {
+                            "name": "Kari Nykänen",
+                            "club": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "date": "2026-12-01",
+            "distance": "KOSKICROSS",
+            "serie": "M K1",
+            "ageGroup": "45",
+            "entries": [
+                {
+                    "teamName": "Melan Vilauttajat",
+                    "participants": [
+                        {
+                            "name": "Pekka Pihlajamäki",
+                            "club": ""
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "startLists": [
+        {
+            "id": "00g4hi6hge3764",
+            "name": "MK1",
+            "date": "2026-12-01",
+            "type": "Yhteislähtö",
+            "competitors": [
+                {
+                    "startOrder": 1,
+                    "competitionNumber": 1,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Tampereen Vihuri",
+                    "participants": [
+                        {
+                            "name": "Lasse Jänkä",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "M K1",
+                    "ageGroup": "yleinen",
+                    "distance": "KOSKICROSS"
+                },
+                {
+                    "startOrder": 2,
+                    "competitionNumber": 2,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Melan Vilauttajat",
+                    "participants": [
+                        {
+                            "name": "Pekka Pihlajamäki",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "M K1",
+                    "ageGroup": "45",
+                    "distance": "KOSKICROSS"
+                },
+                {
+                    "startOrder": 3,
+                    "competitionNumber": 3,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Kyrönjoen Koskihäjyt",
+                    "participants": [
+                        {
+                            "name": "Ossi Närhi",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "M K1",
+                    "ageGroup": "yleinen",
+                    "distance": "KOSKICROSS"
+                },
+                {
+                    "startOrder": 4,
+                    "competitionNumber": 4,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Tuus-Melojat",
+                    "participants": [
+                        {
+                            "name": "Kari Nykänen",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "M K1",
+                    "ageGroup": "yleinen",
+                    "distance": "KOSKICROSS"
+                },
+                {
+                    "startOrder": 5,
+                    "competitionNumber": 5,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Kohina -koskimelonta",
+                    "participants": [
+                        {
+                            "name": "Paavo Nurminen",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "M K1",
+                    "ageGroup": "yleinen",
+                    "distance": "KOSKICROSS"
+                },
+                {
+                    "startOrder": 6,
+                    "competitionNumber": 6,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Pieksämäen Kanoottiseura",
+                    "participants": [
+                        {
+                            "name": "Jari Holopainen",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "M K1",
+                    "ageGroup": "yleinen",
+                    "distance": "KOSKICROSS"
+                }
+            ]
+        },
+        {
+            "id": "079065b60gia2f",
+            "name": "WX1",
+            "date": "2026-12-01",
+            "type": "Yhteislähtö",
+            "competitors": [
+                {
+                    "startOrder": 1,
+                    "competitionNumber": 70,
+                    "startTime": null,
+                    "status": null,
+                    "teamName": "Oulun Seudun Melojat",
+                    "participants": [
+                        {
+                            "name": "Pirkko Mela",
+                            "club": ""
+                        }
+                    ],
+                    "serie": "N K1",
+                    "ageGroup": "yleinen",
+                    "distance": "KOSKICROSS"
+                }
+            ]
+        }
+    ]
+}
+

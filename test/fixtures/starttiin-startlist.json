@@ -1,1 +1,19 @@
-x
+{
+  "startLists": [
+    {
+      "name": "KXM",
+      "competitors": [
+        { "startOrder": 1, "competitionNumber": "101", "participants": "Matti Meikäläinen", "teamName": "Koskimelojat" },
+        { "startOrder": 2, "competitionNumber": "102", "participants": "Teppo Testaaja", "teamName": "Kanoottiklubi" },
+        { "startOrder": 3, "competitionNumber": "103", "participants": "Mette Maarit Mäkinen", "teamName": "Vesillä ry" }
+      ]
+    },
+    {
+      "name": "KXW",
+      "competitors": [
+        { "startOrder": 2, "competitionNumber": "202", "participants": ["Liisa Lahtinen"], "teamName": "Koskimelojat" },
+        { "startOrder": 1, "competitionNumber": "201", "participants": [{ "name": "Anna Aalto" }], "teamName": null }
+      ]
+    }
+  ]
+}
