@@ -494,6 +494,10 @@ body.kx-sd { font-size: 16px; min-height: 100vh; display: flex; flex-direction: 
 .kx-sd-chips button { min-width: 48px; min-height: 44px; padding: 0 12px; font-size: 16px; font-weight: 700; }
 .kx-sd-chips button[aria-pressed="true"], .kx-sd-chips button[aria-pressed="true"]:hover:not(:disabled) {
                 background: var(--kx-brand-strong); border-color: var(--kx-brand-strong); color: #FFFFFF; }
+.kx-sd-show { display: flex; flex-direction: column; gap: 4px; }
+.kx-sd-panel label.kx-sd-fade { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0;
+                font-weight: 500; cursor: pointer; }
+.kx-sd-fade input { width: 20px; height: 20px; flex: none; }
 .kx-sd-panel #toggle { min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 10px;
                 border: 2px solid var(--kx-brand-strong); }
 .kx-sd-panel #toggle:not(.primary) { color: var(--kx-brand-ink); }

@@ -35,18 +35,18 @@ function setup() {
     patch: body => routes['PATCH /api/stream-state']({}, body),
     routes };
 }
-const HIDDEN = { event_id: null, graphic: null, phase: null, group_no: null };
+const HIDDEN = { event_id: null, graphic: null, phase: null, group_no: null, fade: false };
 
 // ------------------------------------------------------------------- state
 test('stream state: hidden at first, then show, replace and hide', () => {
   const { db, eventId, messages, state, patch } = setup();
   assert.deepEqual(state(), HIDDEN);
 
-  const startlist = { event_id: eventId, graphic: 'startlist', phase: 'SF', group_no: 2 };
+  const startlist = { event_id: eventId, graphic: 'startlist', phase: 'SF', group_no: 2, fade: false };
   patch(startlist);
   assert.deepEqual(state(), startlist, 'the director chooses the start list heat');
 
-  const heat = { event_id: eventId, graphic: 'heat', phase: 'SF', group_no: 1 };
+  const heat = { event_id: eventId, graphic: 'heat', phase: 'SF', group_no: 1, fade: false };
   patch(heat);
   assert.deepEqual(state(), heat, 'a new graphic replaces the old one');
   assert.equal(db.prepare('SELECT COUNT(*) AS c FROM stream_state').get().c, 1, 'one graphic at a time');
@@ -59,12 +59,26 @@ test('stream state: hidden at first, then show, replace and hide', () => {
 test('stream state: Final Result keeps no phase or heat', () => {
   const { eventId, state, patch } = setup();
   patch({ event_id: eventId, graphic: 'final', phase: 'SF', group_no: 1 });
-  assert.deepEqual(state(), { event_id: eventId, graphic: 'final', phase: null, group_no: null });
+  assert.deepEqual(state(), { event_id: eventId, graphic: 'final', phase: null, group_no: null, fade: false });
+});
+
+test('stream state: fade is a setting of its own, kept when showing and hiding', () => {
+  const { eventId, state, patch } = setup();
+  patch({ fade: true });
+  assert.deepEqual(state(), { ...HIDDEN, fade: true });
+  const heat = { event_id: eventId, graphic: 'heat', phase: 'SF', group_no: 1 };
+  patch(heat);
+  assert.deepEqual(state(), { ...heat, fade: true });
+  patch({ fade: false });
+  assert.deepEqual(state(), { ...heat, fade: false }, 'changing it leaves the graphic on the stream');
+  patch({ fade: true });
+  patch({ event_id: null });
+  assert.deepEqual(state(), { ...HIDDEN, fade: true });
 });
 
 test('stream state: bad requests are refused and leave the stream alone', () => {
   const { eventId, state, patch } = setup();
-  const shown = { event_id: eventId, graphic: 'heat', phase: 'TT', group_no: 1 };
+  const shown = { event_id: eventId, graphic: 'heat', phase: 'TT', group_no: 1, fade: false };
   patch(shown);
   assert.throws(() => patch({ event_id: eventId, graphic: 'results' }), /Invalid graphic/);
   assert.throws(() => patch({ event_id: eventId, graphic: 'startlist' }), /phase and heat/);
@@ -110,6 +124,17 @@ test('upgrade: an older kx.db gets the new stream_state and keeps its data', () 
   db.close();
 });
 
+test('upgrade: a kx.db without the fade setting gets it and keeps what is shown', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kx-')), 'kx.db');
+  let db = open(file);
+  db.exec(`ALTER TABLE stream_state DROP COLUMN fade;
+    INSERT INTO stream_state (stream_key, graphic) VALUES ('main', 'final');`);
+  db.close();
+  db = open(file);
+  assert.deepEqual({ ...db.prepare('SELECT graphic, fade FROM stream_state').get() }, { graphic: 'final', fade: 0 });
+  db.close();
+});
+
 // ----------------------------------------------------------------- overlay
 test('stream.html: time shown only when clean, fault/status shown instead otherwise', () => {
   const { timeOrFault } = fromPage(
@@ -124,7 +149,7 @@ test('stream.html: time shown only when clean, fault/status shown instead otherw
 const loader = answers => {
   const asked = [];
   const { load } = fromPage(
-    [/const bySlot = .*\n/, /const heatTitle = .*\n/, /async function load\([\s\S]*?\n}/], ['load'],
+    [/const bySlot = .*\n/, /async function heatTitle\([\s\S]*?\n}/, /async function load\([\s\S]*?\n}/], ['load'],
     { get: async url => { asked.push(url); return answers(url); } });
   return { load, asked };
 };
@@ -140,10 +165,18 @@ test('stream.html: a start list stays in slot order after the heat is ranked', a
   assert.deepEqual(result.rows.map(r => r.rank), [1, 2, 3], 'the result keeps the rank order');
 });
 
-test('stream.html: the final is written out', async () => {
-  const { load } = loader(() => [{ slot_no: 1, rank: 1 }]);
-  for (const graphic of ['startlist', 'heat'])
-    assert.equal((await load({ event_id: 'e', graphic, phase: 'F', group_no: 1 })).title, 'Final — Heat 1');
+test('stream.html: a final has a heat number only when it has several heats', async () => {
+  const finals = n => loader(url => url.startsWith('/api/phases')
+    ? [{ phase: 'SF', group_no: 1 }, { phase: 'SF', group_no: 2 },
+       ...[1, 2].slice(0, n).map(group_no => ({ phase: 'F', group_no }))]
+    : [{ slot_no: 1, rank: 1 }]).load;
+  for (const graphic of ['startlist', 'heat']) {
+    const title = async (load, phase, group_no) => (await load({ event_id: 'e', graphic, phase, group_no })).title;
+    assert.equal(await title(finals(1), 'F', 1), 'Final');
+    assert.equal(await title(finals(2), 'F', 1), 'Final — Heat 1');
+    assert.equal(await title(finals(2), 'F', 2), 'Final — Heat 2');
+    assert.equal(await title(finals(1), 'SF', 1), 'SF — Heat 1', 'other phases keep theirs');
+  }
 });
 
 test('stream.html: Time Trial start list falls back to the uploaded roster', async () => {

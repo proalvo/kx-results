@@ -110,8 +110,15 @@ function timeOrFault(r) {
 // Start list order is the slot order. /api/phase returns ranked rows in rank
 // order, so without this a heat's start list would turn into its result.
 const bySlot = rows => [...rows].sort((a, b) => a.slot_no - b.slot_no);
-// The Time Trial is one continuous field, so it has no "Heat N".
-const heatTitle = s => s.phase === 'TT' ? 'Time Trial' : `${s.phase === 'F' ? 'Final' : s.phase} — Heat ${s.group_no}`;
+// The Time Trial is one continuous field, so it has no "Heat N". Neither has a
+// final with only one heat; with a B-final there are two, and the number tells
+// them apart.
+async function heatTitle(s) {
+  if (s.phase === 'TT') return 'Time Trial';
+  if (s.phase !== 'F') return `${s.phase} — Heat ${s.group_no}`;
+  const phases = await get(`/api/phases?event_id=${encodeURIComponent(s.event_id)}`);
+  return phases.filter(p => p.phase === 'F').length > 1 ? `Final — Heat ${s.group_no}` : 'Final';
+}
 
 // Returns { layout, title, rows } — rows empty = draw nothing.
 async function load(s) {
@@ -123,9 +130,9 @@ async function load(s) {
     return { layout: 'final', title: 'Final Result',
              rows: await get(`/api/phase?${ev}&phase=RESULT&group_no=1`) };
   }
-  if (s.graphic === 'heat') return { layout: 'heat', title: heatTitle(s), rows: await get(heat) };
+  if (s.graphic === 'heat') return { layout: 'heat', title: await heatTitle(s), rows: await get(heat) };
   let rows = bySlot(await get(heat));
-  if (s.phase !== 'TT') return { layout: 'lower-third', title: heatTitle(s), rows };
+  if (s.phase !== 'TT') return { layout: 'lower-third', title: await heatTitle(s), rows };
   // Before "Create Time Trial start list" is clicked, use the uploaded roster.
   if (!rows.length) rows = await get(`/api/athletes?${ev}`);
   return { layout: 'startlist', title: 'Start List — Time Trial', rows };
@@ -157,7 +164,7 @@ function html(g, info, page) {
 // ---- drawing, with long tables rotating (max 10 rows, 15 s a page) --------
 // The timer runs independently of refreshes, which come more often than every
 // 15 s; the page index only restarts when a different graphic is shown.
-let current = null, page = 0, currentKey = null;
+let current = null, page = 0;
 function draw() {
   if (!current) { canvas.innerHTML = ''; return; }
   const { g, info } = current;
@@ -171,6 +178,40 @@ setInterval(() => {
   draw();
 }, 15000);
 
+// ---- changing the graphic, with an optional fade ---------------------------
+// A fade is used when a graphic appears, disappears or is replaced (out, then
+// in). New data for the graphic already shown, and page changes of a long
+// table, are drawn directly.
+const FADE_MS = 400;
+let shownKey = null, target = null, fadingOut = false;
+function setOpacity(value, ms) {
+  // Reading the opacity makes the browser register the value set before, so
+  // that the fade starts from it.
+  void getComputedStyle(canvas).opacity;
+  canvas.style.transition = ms ? `opacity ${ms}ms ease-in-out` : 'none';
+  canvas.style.opacity = value;
+}
+function applyTarget() {
+  if (target.key !== shownKey) { page = 0; shownKey = target.key; }
+  current = target.next;
+  draw();
+}
+// key names the graphic; null = nothing to show.
+function show(next, key, fade) {
+  target = { next, key, fade };
+  if (fadingOut) return;               // the end of the fade picks up the newest target
+  if (key === shownKey) { applyTarget(); return; }
+  if (!fade) { applyTarget(); setOpacity(1, 0); return; }
+  if (shownKey === null) { setOpacity(0, 0); applyTarget(); setOpacity(1, FADE_MS); return; }
+  fadingOut = true;
+  setOpacity(0, FADE_MS);
+  setTimeout(() => {
+    fadingOut = false;
+    applyTarget();
+    setOpacity(1, target.fade ? FADE_MS : 0);
+  }, FADE_MS);
+}
+
 // ---- live or preview -------------------------------------------------------
 // /stream.html            shows what is on the stream (stream_state)
 // /stream.html?preview=1  is framed by stream-director.html, which posts the
@@ -179,6 +220,7 @@ const isPreview = new URLSearchParams(location.search).has('preview');
 let previewState = null;
 const tellDirector = msg => { if (isPreview) parent.postMessage({ kxStream: msg }, location.origin); };
 
+let started = false;
 let ticket = 0;       // a slow answer must not overwrite a newer choice
 async function refresh() {
   const mine = ++ticket;
@@ -191,10 +233,11 @@ async function refresh() {
       if (g.rows.length) next = { g, info };
     }
     if (mine !== ticket) return;
-    const key = s && JSON.stringify([s.event_id, s.graphic, s.phase, s.group_no]);
-    if (key !== currentKey) { page = 0; currentKey = key; }
-    current = next;
-    draw();
+    const key = next && JSON.stringify([s.event_id, s.graphic, s.phase, s.group_no]);
+    // Not on the first drawing: reloading the overlay should bring the graphic
+    // straight back. Not in the preview either (previewState has no fade).
+    show(next, key, !!s?.fade && started);
+    started = true;
     tellDirector({ empty: !next });
   } catch { /* server unreachable: keep the picture and try again on the next poll */ }
 }

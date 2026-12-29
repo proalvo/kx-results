@@ -49,7 +49,10 @@
       </div>
     </div>
 
-    <button type="button" class="primary" id="toggle" disabled>Show on stream</button>
+    <div class="kx-sd-show">
+      <button type="button" class="primary" id="toggle" disabled>Show on stream</button>
+      <label class="kx-sd-fade"><input type="checkbox" id="fade"> Fade in and out</label>
+    </div>
     <div class="note err" id="sdNote" role="alert"></div>
 
     <div class="kx-sd-link">
@@ -135,6 +138,7 @@ const PHASE_NAMES = { TT: 'Time Trial', Q: 'Qualification', RQ: 'Repechage', QF:
 const GRAPHIC_NAMES = { startlist: 'Start list', heat: 'Heat result', final: 'Final Result' };
 let events = [], phaseRows = [];
 let live = { event_id: null };
+let finalHeats = {};     // event_id -> number of heats in its final
 let curPhase = null, curGroup = null, started = false;
 
 const graphic = () => document.querySelector('input[name=graphic]:checked').value;
@@ -147,12 +151,15 @@ function selection() {
 }
 const sameGraphic = (a, b) => !!a && !!b && a.event_id === b.event_id && a.graphic === b.graphic
   && (a.phase ?? null) === (b.phase ?? null) && (a.group_no ?? null) === (b.group_no ?? null);
+// Same rule as the graphics (heatTitle in stream.html): no heat number for the
+// Time Trial or for a final with only one heat.
+const hasHeatNo = (eventId, phase) => phase !== 'TT' && !(phase === 'F' && !(finalHeats[eventId] > 1));
 function label(s) {
   const ev = events.find(e => e.event_id === s.event_id);
   const parts = [ev ? ev.event_code : 'Another competition', GRAPHIC_NAMES[s.graphic]];
   if (s.graphic !== 'final') {
     parts.push(PHASE_NAMES[s.phase] || s.phase);
-    if (s.phase !== 'TT') parts.push(`Heat ${s.group_no}`);
+    if (hasHeatNo(s.event_id, s.phase)) parts.push(`Heat ${s.group_no}`);
   }
   return parts.join(' · ');
 }
@@ -160,9 +167,14 @@ function label(s) {
 const phaseList = () => [...new Set(phaseRows.map(p => p.phase))];
 const heatList = () => phaseRows.filter(p => p.phase === curPhase).map(p => p.group_no);
 
+async function getPhases(id) {
+  const rows = (await j('GET', `/api/phases?event_id=${id}`)).filter(p => p.phase !== 'RESULT');
+  finalHeats[id] = rows.filter(p => p.phase === 'F').length;
+  return rows;
+}
 async function loadPhases() {
   const id = $('event').value;
-  let rows = id ? (await j('GET', `/api/phases?event_id=${id}`)).filter(p => p.phase !== 'RESULT') : [];
+  let rows = id ? await getPhases(id) : [];
   if (id !== $('event').value) return;         // another event chosen meanwhile
   // Before the Time Trial start list exists, the overlay can show the roster.
   if (id && !rows.some(p => p.phase === 'TT')) rows = [{ phase: 'TT', group_no: 1 }, ...rows];
@@ -197,8 +209,9 @@ function render() {
   chips($('phases'), phaseList(), curPhase, p => pick(p, null), p => PHASE_NAMES[p] || p,
         p => p === 'F' ? 'Final' : p);
   chips($('heats'), heatList(), curGroup, g => pick(curPhase, g));
-  $('heatRow').hidden = curPhase === 'TT';
+  $('heatRow').hidden = !hasHeatNo($('event').value, curPhase);
 
+  $('fade').checked = !!live.fade;
   $('toggle').disabled = !sel;
   $('toggle').textContent = isLive ? 'Hide from stream' : 'Show on stream';
   $('toggle').classList.toggle('primary', !isLive);
@@ -241,8 +254,21 @@ async function setLive(s) {
     await loadLive();
   } catch (e) { fail(e); }
 }
-async function loadLive() { live = await j('GET', '/api/stream-state'); render(); }
+async function getLive() {
+  const s = await j('GET', '/api/stream-state');
+  // The graphic on the stream can belong to another event than the chosen one.
+  if (s.phase === 'F') await getPhases(s.event_id);
+  return s;
+}
+async function loadLive() { live = await getLive(); render(); }
 $('toggle').onclick = () => { const s = selection(); if (s) setLive(sameGraphic(s, live) ? null : s); };
+
+// The setting is kept on the server, so it also survives a restart.
+$('fade').onchange = async () => {
+  $('sdNote').textContent = '';
+  try { await j('PATCH', '/api/stream-state', { fade: $('fade').checked }); }
+  catch (e) { fail(e); $('fade').checked = !!live.fade; }
+};
 
 // ---- controls -------------------------------------------------------------------
 $('event').onchange = () => loadPhases().catch(fail);
@@ -265,7 +291,7 @@ document.addEventListener('keydown', e => {
 
 // ---- loading and live updates -----------------------------------------------------
 async function loadAll() {
-  const [st, now] = await Promise.all([j('GET', '/api/app-state'), j('GET', '/api/stream-state')]);
+  const [st, now] = await Promise.all([j('GET', '/api/app-state'), getLive()]);
   live = now;
   $('navCompName').textContent = st.competition_name || 'No active competition';
   events = st.active_competition_id
@@ -287,7 +313,7 @@ async function loadAll() {
 (window.KXEvents ? KXEvents.open() : new EventSource('/api/stream')).onmessage = e => {
   if (e.data === 'stream-state') loadLive().catch(fail);
   if (['app-state', 'events', 'competitions'].includes(e.data)) loadAll().catch(fail);
-  if (e.data === 'results') loadPhases().catch(() => {});   // new heats after progression
+  if (e.data === 'results') loadLive().then(loadPhases).catch(() => {});   // new heats after progression
 };
 loadAll().catch(fail);
 </script>
